@@ -71,7 +71,7 @@ pub const JS_WRITE_OBJ_REFERENCE: u32 = 8;
 pub const JS_WRITE_OBJ_STRIP_SOURCE: u32 = 16;
 pub const JS_WRITE_OBJ_STRIP_DEBUG: u32 = 32;
 pub const JS_READ_OBJ_BYTECODE: u32 = 1;
-pub const JS_READ_OBJ_ROM_DATA: u32 = 0;
+pub const JS_READ_OBJ_ROM_DATA: u32 = 2;
 pub const JS_READ_OBJ_SAB: u32 = 4;
 pub const JS_READ_OBJ_REFERENCE: u32 = 8;
 pub const JS_DEF_CFUNC: u32 = 0;
@@ -103,6 +103,73 @@ pub struct JSObject {
     _unused: [u8; 0],
 }
 pub type JSClassID = u32;
+pub const JSBuiltinClassID_JS_CLASS_OBJECT: JSBuiltinClassID = 1;
+pub const JSBuiltinClassID_JS_CLASS_ARRAY: JSBuiltinClassID = 2;
+pub const JSBuiltinClassID_JS_CLASS_ERROR: JSBuiltinClassID = 3;
+pub const JSBuiltinClassID_JS_CLASS_NUMBER: JSBuiltinClassID = 4;
+pub const JSBuiltinClassID_JS_CLASS_STRING: JSBuiltinClassID = 5;
+pub const JSBuiltinClassID_JS_CLASS_BOOLEAN: JSBuiltinClassID = 6;
+pub const JSBuiltinClassID_JS_CLASS_SYMBOL: JSBuiltinClassID = 7;
+pub const JSBuiltinClassID_JS_CLASS_ARGUMENTS: JSBuiltinClassID = 8;
+pub const JSBuiltinClassID_JS_CLASS_MAPPED_ARGUMENTS: JSBuiltinClassID = 9;
+pub const JSBuiltinClassID_JS_CLASS_DATE: JSBuiltinClassID = 10;
+pub const JSBuiltinClassID_JS_CLASS_MODULE_NS: JSBuiltinClassID = 11;
+pub const JSBuiltinClassID_JS_CLASS_C_FUNCTION: JSBuiltinClassID = 12;
+pub const JSBuiltinClassID_JS_CLASS_BYTECODE_FUNCTION: JSBuiltinClassID = 13;
+pub const JSBuiltinClassID_JS_CLASS_BOUND_FUNCTION: JSBuiltinClassID = 14;
+pub const JSBuiltinClassID_JS_CLASS_C_FUNCTION_DATA: JSBuiltinClassID = 15;
+pub const JSBuiltinClassID_JS_CLASS_C_CLOSURE: JSBuiltinClassID = 16;
+pub const JSBuiltinClassID_JS_CLASS_GENERATOR_FUNCTION: JSBuiltinClassID = 17;
+pub const JSBuiltinClassID_JS_CLASS_FOR_IN_ITERATOR: JSBuiltinClassID = 18;
+pub const JSBuiltinClassID_JS_CLASS_REGEXP: JSBuiltinClassID = 19;
+pub const JSBuiltinClassID_JS_CLASS_ARRAY_BUFFER: JSBuiltinClassID = 20;
+pub const JSBuiltinClassID_JS_CLASS_SHARED_ARRAY_BUFFER: JSBuiltinClassID = 21;
+pub const JSBuiltinClassID_JS_CLASS_UINT8C_ARRAY: JSBuiltinClassID = 22;
+pub const JSBuiltinClassID_JS_CLASS_INT8_ARRAY: JSBuiltinClassID = 23;
+pub const JSBuiltinClassID_JS_CLASS_UINT8_ARRAY: JSBuiltinClassID = 24;
+pub const JSBuiltinClassID_JS_CLASS_INT16_ARRAY: JSBuiltinClassID = 25;
+pub const JSBuiltinClassID_JS_CLASS_UINT16_ARRAY: JSBuiltinClassID = 26;
+pub const JSBuiltinClassID_JS_CLASS_INT32_ARRAY: JSBuiltinClassID = 27;
+pub const JSBuiltinClassID_JS_CLASS_UINT32_ARRAY: JSBuiltinClassID = 28;
+pub const JSBuiltinClassID_JS_CLASS_BIG_INT64_ARRAY: JSBuiltinClassID = 29;
+pub const JSBuiltinClassID_JS_CLASS_BIG_UINT64_ARRAY: JSBuiltinClassID = 30;
+pub const JSBuiltinClassID_JS_CLASS_FLOAT16_ARRAY: JSBuiltinClassID = 31;
+pub const JSBuiltinClassID_JS_CLASS_FLOAT32_ARRAY: JSBuiltinClassID = 32;
+pub const JSBuiltinClassID_JS_CLASS_FLOAT64_ARRAY: JSBuiltinClassID = 33;
+pub const JSBuiltinClassID_JS_CLASS_DATAVIEW: JSBuiltinClassID = 34;
+pub const JSBuiltinClassID_JS_CLASS_BIG_INT: JSBuiltinClassID = 35;
+pub const JSBuiltinClassID_JS_CLASS_MAP: JSBuiltinClassID = 36;
+pub const JSBuiltinClassID_JS_CLASS_SET: JSBuiltinClassID = 37;
+pub const JSBuiltinClassID_JS_CLASS_WEAKMAP: JSBuiltinClassID = 38;
+pub const JSBuiltinClassID_JS_CLASS_WEAKSET: JSBuiltinClassID = 39;
+pub const JSBuiltinClassID_JS_CLASS_ITERATOR: JSBuiltinClassID = 40;
+pub const JSBuiltinClassID_JS_CLASS_ITERATOR_CONCAT: JSBuiltinClassID = 41;
+pub const JSBuiltinClassID_JS_CLASS_ITERATOR_HELPER: JSBuiltinClassID = 42;
+pub const JSBuiltinClassID_JS_CLASS_ITERATOR_WRAP: JSBuiltinClassID = 43;
+pub const JSBuiltinClassID_JS_CLASS_MAP_ITERATOR: JSBuiltinClassID = 44;
+pub const JSBuiltinClassID_JS_CLASS_SET_ITERATOR: JSBuiltinClassID = 45;
+pub const JSBuiltinClassID_JS_CLASS_ARRAY_ITERATOR: JSBuiltinClassID = 46;
+pub const JSBuiltinClassID_JS_CLASS_STRING_ITERATOR: JSBuiltinClassID = 47;
+pub const JSBuiltinClassID_JS_CLASS_REGEXP_STRING_ITERATOR: JSBuiltinClassID = 48;
+pub const JSBuiltinClassID_JS_CLASS_GENERATOR: JSBuiltinClassID = 49;
+pub const JSBuiltinClassID_JS_CLASS_DISPOSABLE_STACK: JSBuiltinClassID = 50;
+pub const JSBuiltinClassID_JS_CLASS_PROXY: JSBuiltinClassID = 51;
+pub const JSBuiltinClassID_JS_CLASS_PROMISE: JSBuiltinClassID = 52;
+pub const JSBuiltinClassID_JS_CLASS_PROMISE_RESOLVE_FUNCTION: JSBuiltinClassID = 53;
+pub const JSBuiltinClassID_JS_CLASS_PROMISE_REJECT_FUNCTION: JSBuiltinClassID = 54;
+pub const JSBuiltinClassID_JS_CLASS_ASYNC_FUNCTION: JSBuiltinClassID = 55;
+pub const JSBuiltinClassID_JS_CLASS_ASYNC_FUNCTION_RESOLVE: JSBuiltinClassID = 56;
+pub const JSBuiltinClassID_JS_CLASS_ASYNC_FROM_SYNC_ITERATOR: JSBuiltinClassID = 57;
+pub const JSBuiltinClassID_JS_CLASS_ASYNC_GENERATOR_FUNCTION: JSBuiltinClassID = 58;
+pub const JSBuiltinClassID_JS_CLASS_ASYNC_GENERATOR: JSBuiltinClassID = 59;
+pub const JSBuiltinClassID_JS_CLASS_ASYNC_DISPOSABLE_STACK: JSBuiltinClassID = 60;
+pub const JSBuiltinClassID_JS_CLASS_WEAK_REF: JSBuiltinClassID = 61;
+pub const JSBuiltinClassID_JS_CLASS_FINALIZATION_REGISTRY: JSBuiltinClassID = 62;
+pub const JSBuiltinClassID_JS_CLASS_DOM_EXCEPTION: JSBuiltinClassID = 63;
+pub const JSBuiltinClassID_JS_CLASS_CALL_SITE: JSBuiltinClassID = 64;
+pub const JSBuiltinClassID_JS_CLASS_RAWJSON: JSBuiltinClassID = 65;
+pub const JSBuiltinClassID_JS_CLASS_INIT_COUNT: JSBuiltinClassID = 66;
+pub type JSBuiltinClassID = ::core::ffi::c_uint;
 pub type JSAtom = u32;
 pub const JS_TAG_FIRST: _bindgen_ty_3 = -9;
 pub const JS_TAG_BIG_INT: _bindgen_ty_3 = -9;
@@ -155,6 +222,36 @@ const _: () = {
     ["Offset of field: JSValue::u"][::core::mem::offset_of!(JSValue, u) - 0usize];
     ["Offset of field: JSValue::tag"][::core::mem::offset_of!(JSValue, tag) - 8usize];
 };
+pub type JSNativeFunction = ::core::option::Option<
+    unsafe extern "C" fn(
+        ctx: *mut JSContext,
+        this_val: JSValue,
+        argc: ::core::ffi::c_int,
+        argv: *mut JSValue,
+        is_new: bool,
+        opaque: *mut ::core::ffi::c_void,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> JSValue,
+>;
+unsafe extern "C" {
+    pub fn JS_NewNativeFunction(
+        ctx: *mut JSContext,
+        func: JSNativeFunction,
+        opaque: *mut ::core::ffi::c_void,
+        name: *const ::core::ffi::c_char,
+        name_len: size_t,
+        length: ::core::ffi::c_int,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetNativeFunctionData(
+        func_obj: JSValue,
+        plen: *mut ::core::ffi::c_int,
+    ) -> *mut JSValue;
+}
 pub type JSCFunction = ::core::option::Option<
     unsafe extern "C" fn(
         ctx: *mut JSContext,
@@ -243,6 +340,11 @@ pub type JSRandomBytesFunc = ::core::option::Option<
         len: size_t,
     ) -> ::core::ffi::c_int,
 >;
+pub type JSClockFunc =
+    ::core::option::Option<unsafe extern "C" fn(opaque: *mut ::core::ffi::c_void) -> i64>;
+pub type JSTimezoneOffsetFunc = ::core::option::Option<
+    unsafe extern "C" fn(opaque: *mut ::core::ffi::c_void, time: i64) -> ::core::ffi::c_int,
+>;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct JSRuntimeOptions {
@@ -251,10 +353,14 @@ pub struct JSRuntimeOptions {
     pub malloc_opaque: *mut ::core::ffi::c_void,
     pub random_bytes: JSRandomBytesFunc,
     pub random_opaque: *mut ::core::ffi::c_void,
+    pub realtime_clock: JSClockFunc,
+    pub monotonic_clock: JSClockFunc,
+    pub timezone_offset: JSTimezoneOffsetFunc,
+    pub clock_opaque: *mut ::core::ffi::c_void,
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
-    ["Size of JSRuntimeOptions"][::core::mem::size_of::<JSRuntimeOptions>() - 40usize];
+    ["Size of JSRuntimeOptions"][::core::mem::size_of::<JSRuntimeOptions>() - 72usize];
     ["Alignment of JSRuntimeOptions"][::core::mem::align_of::<JSRuntimeOptions>() - 8usize];
     ["Offset of field: JSRuntimeOptions::version"]
         [::core::mem::offset_of!(JSRuntimeOptions, version) - 0usize];
@@ -266,6 +372,14 @@ const _: () = {
         [::core::mem::offset_of!(JSRuntimeOptions, random_bytes) - 24usize];
     ["Offset of field: JSRuntimeOptions::random_opaque"]
         [::core::mem::offset_of!(JSRuntimeOptions, random_opaque) - 32usize];
+    ["Offset of field: JSRuntimeOptions::realtime_clock"]
+        [::core::mem::offset_of!(JSRuntimeOptions, realtime_clock) - 40usize];
+    ["Offset of field: JSRuntimeOptions::monotonic_clock"]
+        [::core::mem::offset_of!(JSRuntimeOptions, monotonic_clock) - 48usize];
+    ["Offset of field: JSRuntimeOptions::timezone_offset"]
+        [::core::mem::offset_of!(JSRuntimeOptions, timezone_offset) - 56usize];
+    ["Offset of field: JSRuntimeOptions::clock_opaque"]
+        [::core::mem::offset_of!(JSRuntimeOptions, clock_opaque) - 64usize];
 };
 pub type JSRuntimeFinalizer =
     ::core::option::Option<unsafe extern "C" fn(rt: *mut JSRuntime, arg: *mut ::core::ffi::c_void)>;
@@ -297,6 +411,12 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn JS_SetMaxStackSize(rt: *mut JSRuntime, stack_size: size_t);
+}
+unsafe extern "C" {
+    pub fn JS_CheckStack(ctx: *mut JSContext, size: size_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_RequestHalt(rt: *mut JSRuntime);
 }
 unsafe extern "C" {
     pub fn JS_UpdateStackTop(rt: *mut JSRuntime);
@@ -1025,6 +1145,98 @@ unsafe extern "C" {
         values: *const JSValue,
     ) -> JSValue;
 }
+pub type JSLazyPropertyFunc = ::core::option::Option<
+    unsafe extern "C" fn(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        prop: JSAtom,
+        magic: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int,
+>;
+unsafe extern "C" {
+    pub fn JS_SetLazyPropertyFunc(rt: *mut JSRuntime, func: JSLazyPropertyFunc);
+}
+unsafe extern "C" {
+    pub fn JS_DefineLazyProperty(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        prop: JSAtom,
+        magic: ::core::ffi::c_int,
+        flags: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
+    pub fn JS_IsLazyProperty(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        prop: JSAtom,
+        magic: ::core::ffi::c_int,
+    ) -> bool;
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct JSShape {
+    _unused: [u8; 0],
+}
+pub type JSLayout = JSShape;
+unsafe extern "C" {
+    pub fn JS_NewLayout(
+        ctx: *mut JSContext,
+        count: ::core::ffi::c_int,
+        props: *const JSAtom,
+    ) -> *mut JSLayout;
+}
+unsafe extern "C" {
+    pub fn JS_DupLayout(layout: *mut JSLayout) -> *mut JSLayout;
+}
+unsafe extern "C" {
+    pub fn JS_FreeLayout(rt: *mut JSRuntime, layout: *mut JSLayout);
+}
+unsafe extern "C" {
+    pub fn JS_IsPlainLayout(layout: *mut JSLayout) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_NewObjectOfLayout(
+        ctx: *mut JSContext,
+        layout: *mut JSLayout,
+        values: *const JSValue,
+    ) -> JSValue;
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct JSObjectView {
+    pub layout: *mut JSLayout,
+    pub slots: *const JSValue,
+    pub items: *const JSValue,
+    pub slot_count: u32,
+    pub item_count: u32,
+    pub ref_count: ::core::ffi::c_int,
+    pub class_id: JSClassID,
+    pub is_row: bool,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSObjectView"][::core::mem::size_of::<JSObjectView>() - 48usize];
+    ["Alignment of JSObjectView"][::core::mem::align_of::<JSObjectView>() - 8usize];
+    ["Offset of field: JSObjectView::layout"]
+        [::core::mem::offset_of!(JSObjectView, layout) - 0usize];
+    ["Offset of field: JSObjectView::slots"][::core::mem::offset_of!(JSObjectView, slots) - 8usize];
+    ["Offset of field: JSObjectView::items"]
+        [::core::mem::offset_of!(JSObjectView, items) - 16usize];
+    ["Offset of field: JSObjectView::slot_count"]
+        [::core::mem::offset_of!(JSObjectView, slot_count) - 24usize];
+    ["Offset of field: JSObjectView::item_count"]
+        [::core::mem::offset_of!(JSObjectView, item_count) - 28usize];
+    ["Offset of field: JSObjectView::ref_count"]
+        [::core::mem::offset_of!(JSObjectView, ref_count) - 32usize];
+    ["Offset of field: JSObjectView::class_id"]
+        [::core::mem::offset_of!(JSObjectView, class_id) - 36usize];
+    ["Offset of field: JSObjectView::is_row"]
+        [::core::mem::offset_of!(JSObjectView, is_row) - 40usize];
+};
+unsafe extern "C" {
+    pub fn JS_ViewObject(ctx: *mut JSContext, obj: JSValue, view: *mut JSObjectView) -> bool;
+}
 unsafe extern "C" {
     pub fn JS_NewObjectFromStr(
         ctx: *mut JSContext,
@@ -1411,11 +1623,55 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn JS_DetachArrayBuffer(ctx: *mut JSContext, obj: JSValue);
 }
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct JSArrayBufferMemory {
+    pub data: *mut u8,
+    pub byte_length: size_t,
+    pub max_byte_length: ::core::ffi::c_int,
+    pub block: *mut ::core::ffi::c_void,
+    pub realloc_func: JSReallocArrayBufferDataFunc,
+    pub opaque: *mut ::core::ffi::c_void,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSArrayBufferMemory"][::core::mem::size_of::<JSArrayBufferMemory>() - 48usize];
+    ["Alignment of JSArrayBufferMemory"][::core::mem::align_of::<JSArrayBufferMemory>() - 8usize];
+    ["Offset of field: JSArrayBufferMemory::data"]
+        [::core::mem::offset_of!(JSArrayBufferMemory, data) - 0usize];
+    ["Offset of field: JSArrayBufferMemory::byte_length"]
+        [::core::mem::offset_of!(JSArrayBufferMemory, byte_length) - 8usize];
+    ["Offset of field: JSArrayBufferMemory::max_byte_length"]
+        [::core::mem::offset_of!(JSArrayBufferMemory, max_byte_length) - 16usize];
+    ["Offset of field: JSArrayBufferMemory::block"]
+        [::core::mem::offset_of!(JSArrayBufferMemory, block) - 24usize];
+    ["Offset of field: JSArrayBufferMemory::realloc_func"]
+        [::core::mem::offset_of!(JSArrayBufferMemory, realloc_func) - 32usize];
+    ["Offset of field: JSArrayBufferMemory::opaque"]
+        [::core::mem::offset_of!(JSArrayBufferMemory, opaque) - 40usize];
+};
+unsafe extern "C" {
+    pub fn JS_GetArrayBufferMemory(
+        rt: *mut JSRuntime,
+        obj: JSValue,
+        mem: *mut JSArrayBufferMemory,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_ReleaseArrayBuffer(
+        rt: *mut JSRuntime,
+        obj: JSValue,
+        mem: *mut JSArrayBufferMemory,
+    ) -> bool;
+}
 unsafe extern "C" {
     pub fn JS_GetArrayBuffer(ctx: *mut JSContext, psize: *mut size_t, obj: JSValue) -> *mut u8;
 }
 unsafe extern "C" {
     pub fn JS_IsArrayBuffer(obj: JSValue) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_IsLengthTracking(obj: JSValue) -> bool;
 }
 unsafe extern "C" {
     pub fn JS_IsImmutableArrayBuffer(obj: JSValue) -> ::core::ffi::c_int;
@@ -1464,6 +1720,15 @@ unsafe extern "C" {
         realloc_func: JSReallocArrayBufferDataFunc,
         opaque: *mut ::core::ffi::c_void,
         is_shared: bool,
+    ) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_NewUint8ArrayView(
+        ctx: *mut JSContext,
+        proto: JSValue,
+        buffer: JSValue,
+        offset: size_t,
+        len: size_t,
     ) -> JSValue;
 }
 unsafe extern "C" {
@@ -1516,6 +1781,32 @@ pub const JSPromiseStateEnum_JS_PROMISE_FULFILLED: JSPromiseStateEnum = 1;
 pub const JSPromiseStateEnum_JS_PROMISE_REJECTED: JSPromiseStateEnum = 2;
 pub type JSPromiseStateEnum = ::core::ffi::c_int;
 unsafe extern "C" {
+    pub fn JS_NewPendingPromise(ctx: *mut JSContext) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_SettlePromise(ctx: *mut JSContext, promise: JSValue, is_reject: bool, value: JSValue);
+}
+pub type JSPromiseReaction = ::core::option::Option<
+    unsafe extern "C" fn(
+        ctx: *mut JSContext,
+        is_reject: bool,
+        value: JSValue,
+        opaque: *mut ::core::ffi::c_void,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> JSValue,
+>;
+unsafe extern "C" {
+    pub fn JS_PromiseReact(
+        ctx: *mut JSContext,
+        promise: JSValue,
+        func: JSPromiseReaction,
+        opaque: *mut ::core::ffi::c_void,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
     pub fn JS_NewPromiseCapability(ctx: *mut JSContext, resolving_funcs: *mut JSValue) -> JSValue;
 }
 unsafe extern "C" {
@@ -1540,6 +1831,36 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn JS_NewSettledPromise(ctx: *mut JSContext, is_reject: bool, value: JSValue) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_NewCollection(ctx: *mut JSContext, is_set: bool) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetCollectionSize(obj: JSValue) -> i64;
+}
+unsafe extern "C" {
+    pub fn JS_GetCollectionEntries(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        max: u32,
+        entries: *mut JSValue,
+    ) -> u32;
+}
+unsafe extern "C" {
+    pub fn JS_FindInCollection(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        key: JSValue,
+        pvalue: *mut JSValue,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_AddToCollection(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        key: JSValue,
+        value: JSValue,
+    ) -> ::core::ffi::c_int;
 }
 unsafe extern "C" {
     pub fn JS_NewSymbol(
@@ -1588,6 +1909,77 @@ unsafe extern "C" {
     pub fn JS_SetHostPromiseRejectionTracker(
         rt: *mut JSRuntime,
         cb: JSHostPromiseRejectionTracker,
+        opaque: *mut ::core::ffi::c_void,
+    );
+}
+pub const JSCompileType_JS_COMPILE_DIRECT_EVAL: JSCompileType = 0;
+pub const JSCompileType_JS_COMPILE_INDIRECT_EVAL: JSCompileType = 1;
+pub const JSCompileType_JS_COMPILE_FUNCTION: JSCompileType = 2;
+pub type JSCompileType = ::core::ffi::c_uint;
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct JSCompileInfo {
+    pub type_: JSCompileType,
+    pub code_string: JSValue,
+    pub body_string: JSValue,
+    pub body_arg: JSValue,
+    pub param_count: ::core::ffi::c_int,
+    pub param_strings: *mut JSValue,
+    pub param_args: *mut JSValue,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSCompileInfo"][::core::mem::size_of::<JSCompileInfo>() - 80usize];
+    ["Alignment of JSCompileInfo"][::core::mem::align_of::<JSCompileInfo>() - 8usize];
+    ["Offset of field: JSCompileInfo::type_"]
+        [::core::mem::offset_of!(JSCompileInfo, type_) - 0usize];
+    ["Offset of field: JSCompileInfo::code_string"]
+        [::core::mem::offset_of!(JSCompileInfo, code_string) - 8usize];
+    ["Offset of field: JSCompileInfo::body_string"]
+        [::core::mem::offset_of!(JSCompileInfo, body_string) - 24usize];
+    ["Offset of field: JSCompileInfo::body_arg"]
+        [::core::mem::offset_of!(JSCompileInfo, body_arg) - 40usize];
+    ["Offset of field: JSCompileInfo::param_count"]
+        [::core::mem::offset_of!(JSCompileInfo, param_count) - 56usize];
+    ["Offset of field: JSCompileInfo::param_strings"]
+        [::core::mem::offset_of!(JSCompileInfo, param_strings) - 64usize];
+    ["Offset of field: JSCompileInfo::param_args"]
+        [::core::mem::offset_of!(JSCompileInfo, param_args) - 72usize];
+};
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct JSDynamicCodeHooks {
+    pub get_code_for_eval: ::core::option::Option<
+        unsafe extern "C" fn(
+            ctx: *mut JSContext,
+            obj: JSValue,
+            opaque: *mut ::core::ffi::c_void,
+        ) -> JSValue,
+    >,
+    pub ensure_can_compile: ::core::option::Option<
+        unsafe extern "C" fn(
+            ctx: *mut JSContext,
+            info: *const JSCompileInfo,
+            opaque: *mut ::core::ffi::c_void,
+        ) -> ::core::ffi::c_int,
+    >,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSDynamicCodeHooks"][::core::mem::size_of::<JSDynamicCodeHooks>() - 16usize];
+    ["Alignment of JSDynamicCodeHooks"][::core::mem::align_of::<JSDynamicCodeHooks>() - 8usize];
+    ["Offset of field: JSDynamicCodeHooks::get_code_for_eval"]
+        [::core::mem::offset_of!(JSDynamicCodeHooks, get_code_for_eval) - 0usize];
+    ["Offset of field: JSDynamicCodeHooks::ensure_can_compile"]
+        [::core::mem::offset_of!(JSDynamicCodeHooks, ensure_can_compile) - 8usize];
+};
+unsafe extern "C" {
+    pub fn JS_SetClockResolution(rt: *mut JSRuntime, ns: i64);
+}
+unsafe extern "C" {
+    pub fn JS_SetDynamicCodeHooks(
+        rt: *mut JSRuntime,
+        hooks: *const JSDynamicCodeHooks,
         opaque: *mut ::core::ffi::c_void,
     );
 }
@@ -1718,6 +2110,12 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn JS_GetModulePrivateValue(ctx: *mut JSContext, m: *mut JSModuleDef) -> JSValue;
 }
+unsafe extern "C" {
+    pub fn JS_GetAsyncContext(rt: *mut JSRuntime) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_SwapAsyncContext(rt: *mut JSRuntime, val: JSValue) -> JSValue;
+}
 pub type JSJobFunc = ::core::option::Option<
     unsafe extern "C" fn(
         ctx: *mut JSContext,
@@ -1727,6 +2125,14 @@ pub type JSJobFunc = ::core::option::Option<
 >;
 unsafe extern "C" {
     pub fn JS_EnqueueJob(
+        ctx: *mut JSContext,
+        job_func: JSJobFunc,
+        argc: ::core::ffi::c_int,
+        argv: *mut JSValue,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
+    pub fn JS_EnqueueTick(
         ctx: *mut JSContext,
         job_func: JSJobFunc,
         argc: ::core::ffi::c_int,
@@ -1797,6 +2203,37 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn JS_ResolveModule(ctx: *mut JSContext, obj: JSValue) -> ::core::ffi::c_int;
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct JSStackFrameInfo {
+    pub filename: JSAtom,
+    pub func_name: JSAtom,
+    pub line: ::core::ffi::c_int,
+    pub column: ::core::ffi::c_int,
+    pub is_async: bool,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSStackFrameInfo"][::core::mem::size_of::<JSStackFrameInfo>() - 20usize];
+    ["Alignment of JSStackFrameInfo"][::core::mem::align_of::<JSStackFrameInfo>() - 4usize];
+    ["Offset of field: JSStackFrameInfo::filename"]
+        [::core::mem::offset_of!(JSStackFrameInfo, filename) - 0usize];
+    ["Offset of field: JSStackFrameInfo::func_name"]
+        [::core::mem::offset_of!(JSStackFrameInfo, func_name) - 4usize];
+    ["Offset of field: JSStackFrameInfo::line"]
+        [::core::mem::offset_of!(JSStackFrameInfo, line) - 8usize];
+    ["Offset of field: JSStackFrameInfo::column"]
+        [::core::mem::offset_of!(JSStackFrameInfo, column) - 12usize];
+    ["Offset of field: JSStackFrameInfo::is_async"]
+        [::core::mem::offset_of!(JSStackFrameInfo, is_async) - 16usize];
+};
+unsafe extern "C" {
+    pub fn JS_GetStackFrames(
+        ctx: *mut JSContext,
+        frames: *mut JSStackFrameInfo,
+        max: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int;
 }
 unsafe extern "C" {
     pub fn JS_GetScriptOrModuleName(
@@ -2393,21 +2830,388 @@ pub const JS_ATOM_CallSite: _bindgen_ty_4 = 221;
 pub const JS_ATOM_DisposableStack: _bindgen_ty_4 = 222;
 pub const JS_ATOM_AsyncDisposableStack: _bindgen_ty_4 = 223;
 pub const JS_ATOM_SuppressedError: _bindgen_ty_4 = 224;
-pub const JS_ATOM_Private_brand: _bindgen_ty_4 = 225;
-pub const JS_ATOM_Symbol_toPrimitive: _bindgen_ty_4 = 226;
-pub const JS_ATOM_Symbol_iterator: _bindgen_ty_4 = 227;
-pub const JS_ATOM_Symbol_match: _bindgen_ty_4 = 228;
-pub const JS_ATOM_Symbol_matchAll: _bindgen_ty_4 = 229;
-pub const JS_ATOM_Symbol_replace: _bindgen_ty_4 = 230;
-pub const JS_ATOM_Symbol_search: _bindgen_ty_4 = 231;
-pub const JS_ATOM_Symbol_split: _bindgen_ty_4 = 232;
-pub const JS_ATOM_Symbol_toStringTag: _bindgen_ty_4 = 233;
-pub const JS_ATOM_Symbol_isConcatSpreadable: _bindgen_ty_4 = 234;
-pub const JS_ATOM_Symbol_hasInstance: _bindgen_ty_4 = 235;
-pub const JS_ATOM_Symbol_species: _bindgen_ty_4 = 236;
-pub const JS_ATOM_Symbol_unscopables: _bindgen_ty_4 = 237;
-pub const JS_ATOM_Symbol_asyncIterator: _bindgen_ty_4 = 238;
-pub const JS_ATOM_Symbol_dispose: _bindgen_ty_4 = 239;
-pub const JS_ATOM_Symbol_asyncDispose: _bindgen_ty_4 = 240;
-pub const JS_ATOM_END: _bindgen_ty_4 = 241;
+pub const JS_ATOM_ABORT_ERR: _bindgen_ty_4 = 225;
+pub const JS_ATOM_AggregateError: _bindgen_ty_4 = 226;
+pub const JS_ATOM_Atomics: _bindgen_ty_4 = 227;
+pub const JS_ATOM_BYTES_PER_ELEMENT: _bindgen_ty_4 = 228;
+pub const JS_ATOM_DATA_CLONE_ERR: _bindgen_ty_4 = 229;
+pub const JS_ATOM_DOMSTRING_SIZE_ERR: _bindgen_ty_4 = 230;
+pub const JS_ATOM_E: _bindgen_ty_4 = 231;
+pub const JS_ATOM_EPSILON: _bindgen_ty_4 = 232;
+pub const JS_ATOM_HIERARCHY_REQUEST_ERR: _bindgen_ty_4 = 233;
+pub const JS_ATOM_INDEX_SIZE_ERR: _bindgen_ty_4 = 234;
+pub const JS_ATOM_INUSE_ATTRIBUTE_ERR: _bindgen_ty_4 = 235;
+pub const JS_ATOM_INVALID_ACCESS_ERR: _bindgen_ty_4 = 236;
+pub const JS_ATOM_INVALID_CHARACTER_ERR: _bindgen_ty_4 = 237;
+pub const JS_ATOM_INVALID_MODIFICATION_ERR: _bindgen_ty_4 = 238;
+pub const JS_ATOM_INVALID_NODE_TYPE_ERR: _bindgen_ty_4 = 239;
+pub const JS_ATOM_INVALID_STATE_ERR: _bindgen_ty_4 = 240;
+pub const JS_ATOM_Infinity: _bindgen_ty_4 = 241;
+pub const JS_ATOM_LN10: _bindgen_ty_4 = 242;
+pub const JS_ATOM_LN2: _bindgen_ty_4 = 243;
+pub const JS_ATOM_LOG10E: _bindgen_ty_4 = 244;
+pub const JS_ATOM_LOG2E: _bindgen_ty_4 = 245;
+pub const JS_ATOM_MAX_SAFE_INTEGER: _bindgen_ty_4 = 246;
+pub const JS_ATOM_MAX_VALUE: _bindgen_ty_4 = 247;
+pub const JS_ATOM_MIN_SAFE_INTEGER: _bindgen_ty_4 = 248;
+pub const JS_ATOM_MIN_VALUE: _bindgen_ty_4 = 249;
+pub const JS_ATOM_NAMESPACE_ERR: _bindgen_ty_4 = 250;
+pub const JS_ATOM_NEGATIVE_INFINITY: _bindgen_ty_4 = 251;
+pub const JS_ATOM_NETWORK_ERR: _bindgen_ty_4 = 252;
+pub const JS_ATOM_NOT_FOUND_ERR: _bindgen_ty_4 = 253;
+pub const JS_ATOM_NOT_SUPPORTED_ERR: _bindgen_ty_4 = 254;
+pub const JS_ATOM_NO_DATA_ALLOWED_ERR: _bindgen_ty_4 = 255;
+pub const JS_ATOM_NO_MODIFICATION_ALLOWED_ERR: _bindgen_ty_4 = 256;
+pub const JS_ATOM_NaN: _bindgen_ty_4 = 257;
+pub const JS_ATOM_PI: _bindgen_ty_4 = 258;
+pub const JS_ATOM_POSITIVE_INFINITY: _bindgen_ty_4 = 259;
+pub const JS_ATOM_QUOTA_EXCEEDED_ERR: _bindgen_ty_4 = 260;
+pub const JS_ATOM_Reflect: _bindgen_ty_4 = 261;
+pub const JS_ATOM_SECURITY_ERR: _bindgen_ty_4 = 262;
+pub const JS_ATOM_SQRT1_2: _bindgen_ty_4 = 263;
+pub const JS_ATOM_SQRT2: _bindgen_ty_4 = 264;
+pub const JS_ATOM_SYNTAX_ERR: _bindgen_ty_4 = 265;
+pub const JS_ATOM_TIMEOUT_ERR: _bindgen_ty_4 = 266;
+pub const JS_ATOM_TYPE_MISMATCH_ERR: _bindgen_ty_4 = 267;
+pub const JS_ATOM_TypedArray: _bindgen_ty_4 = 268;
+pub const JS_ATOM_URL_MISMATCH_ERR: _bindgen_ty_4 = 269;
+pub const JS_ATOM_UTC: _bindgen_ty_4 = 270;
+pub const JS_ATOM_VALIDATION_ERR: _bindgen_ty_4 = 271;
+pub const JS_ATOM_WRONG_DOCUMENT_ERR: _bindgen_ty_4 = 272;
+pub const JS_ATOM___defineGetter__: _bindgen_ty_4 = 273;
+pub const JS_ATOM___defineSetter__: _bindgen_ty_4 = 274;
+pub const JS_ATOM___lookupGetter__: _bindgen_ty_4 = 275;
+pub const JS_ATOM___lookupSetter__: _bindgen_ty_4 = 276;
+pub const JS_ATOM_abs: _bindgen_ty_4 = 277;
+pub const JS_ATOM_acos: _bindgen_ty_4 = 278;
+pub const JS_ATOM_acosh: _bindgen_ty_4 = 279;
+pub const JS_ATOM_adopt: _bindgen_ty_4 = 280;
+pub const JS_ATOM_all: _bindgen_ty_4 = 281;
+pub const JS_ATOM_allSettled: _bindgen_ty_4 = 282;
+pub const JS_ATOM_anchor: _bindgen_ty_4 = 283;
+pub const JS_ATOM_and: _bindgen_ty_4 = 284;
+pub const JS_ATOM_any: _bindgen_ty_4 = 285;
+pub const JS_ATOM_asIntN: _bindgen_ty_4 = 286;
+pub const JS_ATOM_asUintN: _bindgen_ty_4 = 287;
+pub const JS_ATOM_asin: _bindgen_ty_4 = 288;
+pub const JS_ATOM_asinh: _bindgen_ty_4 = 289;
+pub const JS_ATOM_assign: _bindgen_ty_4 = 290;
+pub const JS_ATOM_asyncDispose: _bindgen_ty_4 = 291;
+pub const JS_ATOM_asyncIterator: _bindgen_ty_4 = 292;
+pub const JS_ATOM_at: _bindgen_ty_4 = 293;
+pub const JS_ATOM_atan: _bindgen_ty_4 = 294;
+pub const JS_ATOM_atan2: _bindgen_ty_4 = 295;
+pub const JS_ATOM_atanh: _bindgen_ty_4 = 296;
+pub const JS_ATOM_atob: _bindgen_ty_4 = 297;
+pub const JS_ATOM_big: _bindgen_ty_4 = 298;
+pub const JS_ATOM_bind: _bindgen_ty_4 = 299;
+pub const JS_ATOM_blink: _bindgen_ty_4 = 300;
+pub const JS_ATOM_bold: _bindgen_ty_4 = 301;
+pub const JS_ATOM_btoa: _bindgen_ty_4 = 302;
+pub const JS_ATOM_buffer: _bindgen_ty_4 = 303;
+pub const JS_ATOM_byteLength: _bindgen_ty_4 = 304;
+pub const JS_ATOM_byteOffset: _bindgen_ty_4 = 305;
+pub const JS_ATOM_call: _bindgen_ty_4 = 306;
+pub const JS_ATOM_captureStackTrace: _bindgen_ty_4 = 307;
+pub const JS_ATOM_cbrt: _bindgen_ty_4 = 308;
+pub const JS_ATOM_ceil: _bindgen_ty_4 = 309;
+pub const JS_ATOM_charAt: _bindgen_ty_4 = 310;
+pub const JS_ATOM_charCodeAt: _bindgen_ty_4 = 311;
+pub const JS_ATOM_chunks: _bindgen_ty_4 = 312;
+pub const JS_ATOM_clear: _bindgen_ty_4 = 313;
+pub const JS_ATOM_clz32: _bindgen_ty_4 = 314;
+pub const JS_ATOM_code: _bindgen_ty_4 = 315;
+pub const JS_ATOM_codePointAt: _bindgen_ty_4 = 316;
+pub const JS_ATOM_columnNumber: _bindgen_ty_4 = 317;
+pub const JS_ATOM_compareExchange: _bindgen_ty_4 = 318;
+pub const JS_ATOM_compile: _bindgen_ty_4 = 319;
+pub const JS_ATOM_concat: _bindgen_ty_4 = 320;
+pub const JS_ATOM_copyWithin: _bindgen_ty_4 = 321;
+pub const JS_ATOM_cos: _bindgen_ty_4 = 322;
+pub const JS_ATOM_cosh: _bindgen_ty_4 = 323;
+pub const JS_ATOM_create: _bindgen_ty_4 = 324;
+pub const JS_ATOM_decodeURI: _bindgen_ty_4 = 325;
+pub const JS_ATOM_decodeURIComponent: _bindgen_ty_4 = 326;
+pub const JS_ATOM_defer: _bindgen_ty_4 = 327;
+pub const JS_ATOM_deref: _bindgen_ty_4 = 328;
+pub const JS_ATOM_description: _bindgen_ty_4 = 329;
+pub const JS_ATOM_detached: _bindgen_ty_4 = 330;
+pub const JS_ATOM_difference: _bindgen_ty_4 = 331;
+pub const JS_ATOM_disposed: _bindgen_ty_4 = 332;
+pub const JS_ATOM_dotAll: _bindgen_ty_4 = 333;
+pub const JS_ATOM_drop: _bindgen_ty_4 = 334;
+pub const JS_ATOM_encodeURI: _bindgen_ty_4 = 335;
+pub const JS_ATOM_encodeURIComponent: _bindgen_ty_4 = 336;
+pub const JS_ATOM_endsWith: _bindgen_ty_4 = 337;
+pub const JS_ATOM_entries: _bindgen_ty_4 = 338;
+pub const JS_ATOM_escape: _bindgen_ty_4 = 339;
+pub const JS_ATOM_every: _bindgen_ty_4 = 340;
+pub const JS_ATOM_exchange: _bindgen_ty_4 = 341;
+pub const JS_ATOM_exp: _bindgen_ty_4 = 342;
+pub const JS_ATOM_expm1: _bindgen_ty_4 = 343;
+pub const JS_ATOM_f16round: _bindgen_ty_4 = 344;
+pub const JS_ATOM_fileName: _bindgen_ty_4 = 345;
+pub const JS_ATOM_fill: _bindgen_ty_4 = 346;
+pub const JS_ATOM_filter: _bindgen_ty_4 = 347;
+pub const JS_ATOM_find: _bindgen_ty_4 = 348;
+pub const JS_ATOM_findIndex: _bindgen_ty_4 = 349;
+pub const JS_ATOM_findLast: _bindgen_ty_4 = 350;
+pub const JS_ATOM_findLastIndex: _bindgen_ty_4 = 351;
+pub const JS_ATOM_fixed: _bindgen_ty_4 = 352;
+pub const JS_ATOM_flat: _bindgen_ty_4 = 353;
+pub const JS_ATOM_flatMap: _bindgen_ty_4 = 354;
+pub const JS_ATOM_floor: _bindgen_ty_4 = 355;
+pub const JS_ATOM_fontcolor: _bindgen_ty_4 = 356;
+pub const JS_ATOM_fontsize: _bindgen_ty_4 = 357;
+pub const JS_ATOM_forEach: _bindgen_ty_4 = 358;
+pub const JS_ATOM_freeze: _bindgen_ty_4 = 359;
+pub const JS_ATOM_fromBase64: _bindgen_ty_4 = 360;
+pub const JS_ATOM_fromCharCode: _bindgen_ty_4 = 361;
+pub const JS_ATOM_fromCodePoint: _bindgen_ty_4 = 362;
+pub const JS_ATOM_fromEntries: _bindgen_ty_4 = 363;
+pub const JS_ATOM_fromHex: _bindgen_ty_4 = 364;
+pub const JS_ATOM_fround: _bindgen_ty_4 = 365;
+pub const JS_ATOM_getBigInt64: _bindgen_ty_4 = 366;
+pub const JS_ATOM_getBigUint64: _bindgen_ty_4 = 367;
+pub const JS_ATOM_getColumnNumber: _bindgen_ty_4 = 368;
+pub const JS_ATOM_getDate: _bindgen_ty_4 = 369;
+pub const JS_ATOM_getDay: _bindgen_ty_4 = 370;
+pub const JS_ATOM_getFileName: _bindgen_ty_4 = 371;
+pub const JS_ATOM_getFloat16: _bindgen_ty_4 = 372;
+pub const JS_ATOM_getFloat32: _bindgen_ty_4 = 373;
+pub const JS_ATOM_getFloat64: _bindgen_ty_4 = 374;
+pub const JS_ATOM_getFullYear: _bindgen_ty_4 = 375;
+pub const JS_ATOM_getFunction: _bindgen_ty_4 = 376;
+pub const JS_ATOM_getFunctionName: _bindgen_ty_4 = 377;
+pub const JS_ATOM_getHours: _bindgen_ty_4 = 378;
+pub const JS_ATOM_getInt16: _bindgen_ty_4 = 379;
+pub const JS_ATOM_getInt32: _bindgen_ty_4 = 380;
+pub const JS_ATOM_getInt8: _bindgen_ty_4 = 381;
+pub const JS_ATOM_getLineNumber: _bindgen_ty_4 = 382;
+pub const JS_ATOM_getMilliseconds: _bindgen_ty_4 = 383;
+pub const JS_ATOM_getMinutes: _bindgen_ty_4 = 384;
+pub const JS_ATOM_getMonth: _bindgen_ty_4 = 385;
+pub const JS_ATOM_getOrInsert: _bindgen_ty_4 = 386;
+pub const JS_ATOM_getOrInsertComputed: _bindgen_ty_4 = 387;
+pub const JS_ATOM_getOwnPropertyDescriptors: _bindgen_ty_4 = 388;
+pub const JS_ATOM_getOwnPropertyNames: _bindgen_ty_4 = 389;
+pub const JS_ATOM_getOwnPropertySymbols: _bindgen_ty_4 = 390;
+pub const JS_ATOM_getSeconds: _bindgen_ty_4 = 391;
+pub const JS_ATOM_getTime: _bindgen_ty_4 = 392;
+pub const JS_ATOM_getTimezoneOffset: _bindgen_ty_4 = 393;
+pub const JS_ATOM_getUTCDate: _bindgen_ty_4 = 394;
+pub const JS_ATOM_getUTCDay: _bindgen_ty_4 = 395;
+pub const JS_ATOM_getUTCFullYear: _bindgen_ty_4 = 396;
+pub const JS_ATOM_getUTCHours: _bindgen_ty_4 = 397;
+pub const JS_ATOM_getUTCMilliseconds: _bindgen_ty_4 = 398;
+pub const JS_ATOM_getUTCMinutes: _bindgen_ty_4 = 399;
+pub const JS_ATOM_getUTCMonth: _bindgen_ty_4 = 400;
+pub const JS_ATOM_getUTCSeconds: _bindgen_ty_4 = 401;
+pub const JS_ATOM_getUint16: _bindgen_ty_4 = 402;
+pub const JS_ATOM_getUint32: _bindgen_ty_4 = 403;
+pub const JS_ATOM_getUint8: _bindgen_ty_4 = 404;
+pub const JS_ATOM_getYear: _bindgen_ty_4 = 405;
+pub const JS_ATOM_groupBy: _bindgen_ty_4 = 406;
+pub const JS_ATOM_grow: _bindgen_ty_4 = 407;
+pub const JS_ATOM_growable: _bindgen_ty_4 = 408;
+pub const JS_ATOM_hasIndices: _bindgen_ty_4 = 409;
+pub const JS_ATOM_hasInstance: _bindgen_ty_4 = 410;
+pub const JS_ATOM_hasOwn: _bindgen_ty_4 = 411;
+pub const JS_ATOM_hasOwnProperty: _bindgen_ty_4 = 412;
+pub const JS_ATOM_hypot: _bindgen_ty_4 = 413;
+pub const JS_ATOM_ignoreCase: _bindgen_ty_4 = 414;
+pub const JS_ATOM_immutable: _bindgen_ty_4 = 415;
+pub const JS_ATOM_imul: _bindgen_ty_4 = 416;
+pub const JS_ATOM_includes: _bindgen_ty_4 = 417;
+pub const JS_ATOM_indexOf: _bindgen_ty_4 = 418;
+pub const JS_ATOM_intersection: _bindgen_ty_4 = 419;
+pub const JS_ATOM_is: _bindgen_ty_4 = 420;
+pub const JS_ATOM_isArray: _bindgen_ty_4 = 421;
+pub const JS_ATOM_isConcatSpreadable: _bindgen_ty_4 = 422;
+pub const JS_ATOM_isConstructor: _bindgen_ty_4 = 423;
+pub const JS_ATOM_isDisjointFrom: _bindgen_ty_4 = 424;
+pub const JS_ATOM_isError: _bindgen_ty_4 = 425;
+pub const JS_ATOM_isFinite: _bindgen_ty_4 = 426;
+pub const JS_ATOM_isFrozen: _bindgen_ty_4 = 427;
+pub const JS_ATOM_isInteger: _bindgen_ty_4 = 428;
+pub const JS_ATOM_isLockFree: _bindgen_ty_4 = 429;
+pub const JS_ATOM_isNaN: _bindgen_ty_4 = 430;
+pub const JS_ATOM_isNative: _bindgen_ty_4 = 431;
+pub const JS_ATOM_isPrototypeOf: _bindgen_ty_4 = 432;
+pub const JS_ATOM_isRawJSON: _bindgen_ty_4 = 433;
+pub const JS_ATOM_isSafeInteger: _bindgen_ty_4 = 434;
+pub const JS_ATOM_isSealed: _bindgen_ty_4 = 435;
+pub const JS_ATOM_isSubsetOf: _bindgen_ty_4 = 436;
+pub const JS_ATOM_isSupersetOf: _bindgen_ty_4 = 437;
+pub const JS_ATOM_isView: _bindgen_ty_4 = 438;
+pub const JS_ATOM_isWellFormed: _bindgen_ty_4 = 439;
+pub const JS_ATOM_italics: _bindgen_ty_4 = 440;
+pub const JS_ATOM_iterator: _bindgen_ty_4 = 441;
+pub const JS_ATOM_keyFor: _bindgen_ty_4 = 442;
+pub const JS_ATOM_lastIndexOf: _bindgen_ty_4 = 443;
+pub const JS_ATOM_lineNumber: _bindgen_ty_4 = 444;
+pub const JS_ATOM_link: _bindgen_ty_4 = 445;
+pub const JS_ATOM_load: _bindgen_ty_4 = 446;
+pub const JS_ATOM_localeCompare: _bindgen_ty_4 = 447;
+pub const JS_ATOM_log: _bindgen_ty_4 = 448;
+pub const JS_ATOM_log10: _bindgen_ty_4 = 449;
+pub const JS_ATOM_log1p: _bindgen_ty_4 = 450;
+pub const JS_ATOM_log2: _bindgen_ty_4 = 451;
+pub const JS_ATOM_map: _bindgen_ty_4 = 452;
+pub const JS_ATOM_match: _bindgen_ty_4 = 453;
+pub const JS_ATOM_matchAll: _bindgen_ty_4 = 454;
+pub const JS_ATOM_max: _bindgen_ty_4 = 455;
+pub const JS_ATOM_min: _bindgen_ty_4 = 456;
+pub const JS_ATOM_move: _bindgen_ty_4 = 457;
+pub const JS_ATOM_multiline: _bindgen_ty_4 = 458;
+pub const JS_ATOM_normalize: _bindgen_ty_4 = 459;
+pub const JS_ATOM_notify: _bindgen_ty_4 = 460;
+pub const JS_ATOM_now: _bindgen_ty_4 = 461;
+pub const JS_ATOM_or: _bindgen_ty_4 = 462;
+pub const JS_ATOM_padEnd: _bindgen_ty_4 = 463;
+pub const JS_ATOM_padStart: _bindgen_ty_4 = 464;
+pub const JS_ATOM_parse: _bindgen_ty_4 = 465;
+pub const JS_ATOM_parseFloat: _bindgen_ty_4 = 466;
+pub const JS_ATOM_parseInt: _bindgen_ty_4 = 467;
+pub const JS_ATOM_pause: _bindgen_ty_4 = 468;
+pub const JS_ATOM_performance: _bindgen_ty_4 = 469;
+pub const JS_ATOM_pop: _bindgen_ty_4 = 470;
+pub const JS_ATOM_pow: _bindgen_ty_4 = 471;
+pub const JS_ATOM_prepareStackTrace: _bindgen_ty_4 = 472;
+pub const JS_ATOM_propertyIsEnumerable: _bindgen_ty_4 = 473;
+pub const JS_ATOM_push: _bindgen_ty_4 = 474;
+pub const JS_ATOM_queueMicrotask: _bindgen_ty_4 = 475;
+pub const JS_ATOM_race: _bindgen_ty_4 = 476;
+pub const JS_ATOM_random: _bindgen_ty_4 = 477;
+pub const JS_ATOM_reduce: _bindgen_ty_4 = 478;
+pub const JS_ATOM_reduceRight: _bindgen_ty_4 = 479;
+pub const JS_ATOM_register: _bindgen_ty_4 = 480;
+pub const JS_ATOM_repeat: _bindgen_ty_4 = 481;
+pub const JS_ATOM_replace: _bindgen_ty_4 = 482;
+pub const JS_ATOM_replaceAll: _bindgen_ty_4 = 483;
+pub const JS_ATOM_resizable: _bindgen_ty_4 = 484;
+pub const JS_ATOM_resize: _bindgen_ty_4 = 485;
+pub const JS_ATOM_reverse: _bindgen_ty_4 = 486;
+pub const JS_ATOM_revocable: _bindgen_ty_4 = 487;
+pub const JS_ATOM_round: _bindgen_ty_4 = 488;
+pub const JS_ATOM_seal: _bindgen_ty_4 = 489;
+pub const JS_ATOM_search: _bindgen_ty_4 = 490;
+pub const JS_ATOM_setBigInt64: _bindgen_ty_4 = 491;
+pub const JS_ATOM_setBigUint64: _bindgen_ty_4 = 492;
+pub const JS_ATOM_setDate: _bindgen_ty_4 = 493;
+pub const JS_ATOM_setFloat16: _bindgen_ty_4 = 494;
+pub const JS_ATOM_setFloat32: _bindgen_ty_4 = 495;
+pub const JS_ATOM_setFloat64: _bindgen_ty_4 = 496;
+pub const JS_ATOM_setFromBase64: _bindgen_ty_4 = 497;
+pub const JS_ATOM_setFromHex: _bindgen_ty_4 = 498;
+pub const JS_ATOM_setFullYear: _bindgen_ty_4 = 499;
+pub const JS_ATOM_setHours: _bindgen_ty_4 = 500;
+pub const JS_ATOM_setInt16: _bindgen_ty_4 = 501;
+pub const JS_ATOM_setInt32: _bindgen_ty_4 = 502;
+pub const JS_ATOM_setInt8: _bindgen_ty_4 = 503;
+pub const JS_ATOM_setMilliseconds: _bindgen_ty_4 = 504;
+pub const JS_ATOM_setMinutes: _bindgen_ty_4 = 505;
+pub const JS_ATOM_setMonth: _bindgen_ty_4 = 506;
+pub const JS_ATOM_setSeconds: _bindgen_ty_4 = 507;
+pub const JS_ATOM_setTime: _bindgen_ty_4 = 508;
+pub const JS_ATOM_setUTCDate: _bindgen_ty_4 = 509;
+pub const JS_ATOM_setUTCFullYear: _bindgen_ty_4 = 510;
+pub const JS_ATOM_setUTCHours: _bindgen_ty_4 = 511;
+pub const JS_ATOM_setUTCMilliseconds: _bindgen_ty_4 = 512;
+pub const JS_ATOM_setUTCMinutes: _bindgen_ty_4 = 513;
+pub const JS_ATOM_setUTCMonth: _bindgen_ty_4 = 514;
+pub const JS_ATOM_setUTCSeconds: _bindgen_ty_4 = 515;
+pub const JS_ATOM_setUint16: _bindgen_ty_4 = 516;
+pub const JS_ATOM_setUint32: _bindgen_ty_4 = 517;
+pub const JS_ATOM_setUint8: _bindgen_ty_4 = 518;
+pub const JS_ATOM_setYear: _bindgen_ty_4 = 519;
+pub const JS_ATOM_shift: _bindgen_ty_4 = 520;
+pub const JS_ATOM_sign: _bindgen_ty_4 = 521;
+pub const JS_ATOM_sin: _bindgen_ty_4 = 522;
+pub const JS_ATOM_sinh: _bindgen_ty_4 = 523;
+pub const JS_ATOM_slice: _bindgen_ty_4 = 524;
+pub const JS_ATOM_sliceToImmutable: _bindgen_ty_4 = 525;
+pub const JS_ATOM_small: _bindgen_ty_4 = 526;
+pub const JS_ATOM_some: _bindgen_ty_4 = 527;
+pub const JS_ATOM_sort: _bindgen_ty_4 = 528;
+pub const JS_ATOM_species: _bindgen_ty_4 = 529;
+pub const JS_ATOM_splice: _bindgen_ty_4 = 530;
+pub const JS_ATOM_sqrt: _bindgen_ty_4 = 531;
+pub const JS_ATOM_stackTraceLimit: _bindgen_ty_4 = 532;
+pub const JS_ATOM_startsWith: _bindgen_ty_4 = 533;
+pub const JS_ATOM_sticky: _bindgen_ty_4 = 534;
+pub const JS_ATOM_store: _bindgen_ty_4 = 535;
+pub const JS_ATOM_strike: _bindgen_ty_4 = 536;
+pub const JS_ATOM_stringify: _bindgen_ty_4 = 537;
+pub const JS_ATOM_sub: _bindgen_ty_4 = 538;
+pub const JS_ATOM_subarray: _bindgen_ty_4 = 539;
+pub const JS_ATOM_substr: _bindgen_ty_4 = 540;
+pub const JS_ATOM_substring: _bindgen_ty_4 = 541;
+pub const JS_ATOM_sumPrecise: _bindgen_ty_4 = 542;
+pub const JS_ATOM_sup: _bindgen_ty_4 = 543;
+pub const JS_ATOM_symmetricDifference: _bindgen_ty_4 = 544;
+pub const JS_ATOM_take: _bindgen_ty_4 = 545;
+pub const JS_ATOM_tan: _bindgen_ty_4 = 546;
+pub const JS_ATOM_tanh: _bindgen_ty_4 = 547;
+pub const JS_ATOM_test: _bindgen_ty_4 = 548;
+pub const JS_ATOM_timeOrigin: _bindgen_ty_4 = 549;
+pub const JS_ATOM_toArray: _bindgen_ty_4 = 550;
+pub const JS_ATOM_toBase64: _bindgen_ty_4 = 551;
+pub const JS_ATOM_toDateString: _bindgen_ty_4 = 552;
+pub const JS_ATOM_toExponential: _bindgen_ty_4 = 553;
+pub const JS_ATOM_toFixed: _bindgen_ty_4 = 554;
+pub const JS_ATOM_toGMTString: _bindgen_ty_4 = 555;
+pub const JS_ATOM_toHex: _bindgen_ty_4 = 556;
+pub const JS_ATOM_toISOString: _bindgen_ty_4 = 557;
+pub const JS_ATOM_toLocaleDateString: _bindgen_ty_4 = 558;
+pub const JS_ATOM_toLocaleLowerCase: _bindgen_ty_4 = 559;
+pub const JS_ATOM_toLocaleTimeString: _bindgen_ty_4 = 560;
+pub const JS_ATOM_toLocaleUpperCase: _bindgen_ty_4 = 561;
+pub const JS_ATOM_toLowerCase: _bindgen_ty_4 = 562;
+pub const JS_ATOM_toPrecision: _bindgen_ty_4 = 563;
+pub const JS_ATOM_toPrimitive: _bindgen_ty_4 = 564;
+pub const JS_ATOM_toReversed: _bindgen_ty_4 = 565;
+pub const JS_ATOM_toSorted: _bindgen_ty_4 = 566;
+pub const JS_ATOM_toSpliced: _bindgen_ty_4 = 567;
+pub const JS_ATOM_toStringTag: _bindgen_ty_4 = 568;
+pub const JS_ATOM_toTimeString: _bindgen_ty_4 = 569;
+pub const JS_ATOM_toUTCString: _bindgen_ty_4 = 570;
+pub const JS_ATOM_toUpperCase: _bindgen_ty_4 = 571;
+pub const JS_ATOM_toWellFormed: _bindgen_ty_4 = 572;
+pub const JS_ATOM_transfer: _bindgen_ty_4 = 573;
+pub const JS_ATOM_transferToFixedLength: _bindgen_ty_4 = 574;
+pub const JS_ATOM_transferToImmutable: _bindgen_ty_4 = 575;
+pub const JS_ATOM_trim: _bindgen_ty_4 = 576;
+pub const JS_ATOM_trimEnd: _bindgen_ty_4 = 577;
+pub const JS_ATOM_trimLeft: _bindgen_ty_4 = 578;
+pub const JS_ATOM_trimRight: _bindgen_ty_4 = 579;
+pub const JS_ATOM_trimStart: _bindgen_ty_4 = 580;
+pub const JS_ATOM_trunc: _bindgen_ty_4 = 581;
+pub const JS_ATOM_unescape: _bindgen_ty_4 = 582;
+pub const JS_ATOM_unicodeSets: _bindgen_ty_4 = 583;
+pub const JS_ATOM_union: _bindgen_ty_4 = 584;
+pub const JS_ATOM_unregister: _bindgen_ty_4 = 585;
+pub const JS_ATOM_unscopables: _bindgen_ty_4 = 586;
+pub const JS_ATOM_unshift: _bindgen_ty_4 = 587;
+pub const JS_ATOM_wait: _bindgen_ty_4 = 588;
+pub const JS_ATOM_windows: _bindgen_ty_4 = 589;
+pub const JS_ATOM_withResolvers: _bindgen_ty_4 = 590;
+pub const JS_ATOM_xor: _bindgen_ty_4 = 591;
+pub const JS_ATOM_Private_brand: _bindgen_ty_4 = 592;
+pub const JS_ATOM_Symbol_toPrimitive: _bindgen_ty_4 = 593;
+pub const JS_ATOM_Symbol_iterator: _bindgen_ty_4 = 594;
+pub const JS_ATOM_Symbol_match: _bindgen_ty_4 = 595;
+pub const JS_ATOM_Symbol_matchAll: _bindgen_ty_4 = 596;
+pub const JS_ATOM_Symbol_replace: _bindgen_ty_4 = 597;
+pub const JS_ATOM_Symbol_search: _bindgen_ty_4 = 598;
+pub const JS_ATOM_Symbol_split: _bindgen_ty_4 = 599;
+pub const JS_ATOM_Symbol_toStringTag: _bindgen_ty_4 = 600;
+pub const JS_ATOM_Symbol_isConcatSpreadable: _bindgen_ty_4 = 601;
+pub const JS_ATOM_Symbol_hasInstance: _bindgen_ty_4 = 602;
+pub const JS_ATOM_Symbol_species: _bindgen_ty_4 = 603;
+pub const JS_ATOM_Symbol_unscopables: _bindgen_ty_4 = 604;
+pub const JS_ATOM_Symbol_asyncIterator: _bindgen_ty_4 = 605;
+pub const JS_ATOM_Symbol_dispose: _bindgen_ty_4 = 606;
+pub const JS_ATOM_Symbol_asyncDispose: _bindgen_ty_4 = 607;
+pub const JS_ATOM_END: _bindgen_ty_4 = 608;
 pub type _bindgen_ty_4 = ::core::ffi::c_uint;

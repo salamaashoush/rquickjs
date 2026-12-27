@@ -974,6 +974,9 @@ unsafe extern "C" {
     pub fn JS_HasException(ctx: *mut JSContext) -> bool;
 }
 unsafe extern "C" {
+    pub fn JS_SetHostError(obj: JSValue);
+}
+unsafe extern "C" {
     pub fn JS_IsError(val: JSValue) -> bool;
 }
 unsafe extern "C" {

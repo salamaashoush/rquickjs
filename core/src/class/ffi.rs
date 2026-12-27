@@ -557,6 +557,9 @@ impl<'js, T: JsClass<'js>> ClassCell<JsCell<'js, T>> {
             Ok(object) => {
                 room.write(Self::new(value));
                 qjs::JS_SetOpaque(object, room.cast());
+                if T::IS_ERROR {
+                    qjs::JS_SetHostError(object);
+                }
                 Ok(object)
             }
             Err(error) => {

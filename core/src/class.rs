@@ -94,6 +94,9 @@ pub trait JsClass<'js>: Trace<'js> + JsLifetime<'js> + Sized {
     /// The kind of this class (plain, callable, or exotic).
     const KIND: ClassKind = ClassKind::Plain;
 
+    /// Whether its objects are errors, for which `Error.isError` answers `true`.
+    const IS_ERROR: bool = false;
+
     /// Can the type be mutated while a JavaScript value.
     ///
     /// This should either be [`Readable`] or [`Writable`].

@@ -384,6 +384,9 @@ unsafe extern "C" {
     pub fn JS_SetMaxStackSize(rt: *mut JSRuntime, stack_size: size_t);
 }
 unsafe extern "C" {
+    pub fn JS_CheckStack(ctx: *mut JSContext, size: size_t) -> bool;
+}
+unsafe extern "C" {
     pub fn JS_UpdateStackTop(rt: *mut JSRuntime);
 }
 unsafe extern "C" {

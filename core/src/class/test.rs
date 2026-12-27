@@ -5,8 +5,10 @@ use std::sync::{
 };
 
 use crate::{
+    atom::PredefinedAtom,
     class::{ClassKind, JsClass, Readable, Trace, Tracer, Writable},
     function::This,
+    object::Accessor,
     test_with,
     value::Constructor,
     CatchResultExt, Class, Context, Ctx, FromIteratorJs, FromJs, Function, IntoJs, JsLifetime,
@@ -861,5 +863,44 @@ fn functions_with_and_without_captures() {
         assert_eq!(held, [true; 6]);
         assert_eq!(count.load(Ordering::SeqCst), 7);
         assert_eq!(Arc::strong_count(&count), 2);
+    });
+}
+
+/// A function made without a name has that of the property it becomes, and one that has a name
+/// or is in use already keeps what it has.
+#[test]
+fn functions_are_named_by_where_they_go() {
+    test_with(|ctx| {
+        let on = Object::new(ctx.clone()).unwrap();
+        let used = Function::new(ctx.clone(), || 1).unwrap();
+        on.set("used", used.clone()).unwrap();
+        on.set("again", used).unwrap();
+        on.set("plain", Function::new(ctx.clone(), || 1)).unwrap();
+        let text = std::string::String::from("held");
+        let held = Function::new(ctx.clone(), move || text.clone());
+        on.set("closure", held).unwrap();
+        let named = Function::new(ctx.clone(), || 1).unwrap().with_name("own");
+        on.set("named", named).unwrap();
+        on.prop("both", Accessor::new(|| 1, |_: i32| {})).unwrap();
+        on.prop(
+            PredefinedAtom::SymbolIterator,
+            Function::new(ctx.clone(), || 1),
+        )
+        .unwrap();
+        let script: Function = ctx.eval("(() => () => {})()").unwrap();
+        on.set("script", script).unwrap();
+        ctx.globals().set("on", on).unwrap();
+        let names: std::string::String = ctx
+            .eval(
+                "const both = Object.getOwnPropertyDescriptor(on, 'both');
+                 [on.used, on.again, on.plain, on.closure, on.named, both.get, both.set,
+                  on[Symbol.iterator], on.script].map((made) => made.name).join()",
+            )
+            .catch(&ctx)
+            .unwrap();
+        assert_eq!(
+            names,
+            ",,plain,closure,own,get both,set both,[Symbol.iterator],"
+        );
     });
 }

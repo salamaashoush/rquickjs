@@ -165,6 +165,12 @@ impl<'js> Exports<'js> {
     /// This function avoids a possible conversion from a rust string into a CStr
     pub fn export_c_str<T: IntoJs<'js>>(&self, name: &CStr, value: T) -> Result<&Self> {
         let value = value.into_js(&self.0.ctx)?;
+        if value.is_object() {
+            if let Ok(name) = name.to_str() {
+                let name = crate::Atom::from_str(self.0.ctx.clone(), name)?;
+                value.name_function(name.atom, 0)?;
+            }
+        }
         let res = unsafe {
             qjs::JS_SetModuleExport(
                 self.0.ctx.as_ptr(),

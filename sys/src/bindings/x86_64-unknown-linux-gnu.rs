@@ -250,6 +250,14 @@ unsafe extern "C" {
     ) -> JSValue;
 }
 unsafe extern "C" {
+    pub fn JS_NameFunction(
+        ctx: *mut JSContext,
+        func: JSValue,
+        name: JSAtom,
+        flags: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
     pub fn JS_GetCurrentFunction(ctx: *mut JSContext) -> JSValue;
 }
 unsafe extern "C" {
@@ -2310,6 +2318,17 @@ unsafe extern "C" {
         frames: *mut JSStackFrameInfo,
         max: ::core::ffi::c_int,
     ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
+    pub fn JS_GetStackText(
+        ctx: *mut JSContext,
+        skip: ::core::ffi::c_int,
+        max: ::core::ffi::c_int,
+        plen: *mut size_t,
+    ) -> *mut ::core::ffi::c_char;
+}
+unsafe extern "C" {
+    pub fn JS_GetFunctionName(ctx: *mut JSContext, func: JSValue) -> *const ::core::ffi::c_char;
 }
 unsafe extern "C" {
     pub fn JS_GetScriptOrModuleName(

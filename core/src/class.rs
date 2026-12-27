@@ -396,6 +396,18 @@ impl<'js, C: JsClass<'js>> Class<'js, C> {
     }
 }
 
+impl<'js> Value<'js> {
+    /// The name of the Rust class that this is an object of, as [`JsClass::NAME`] has it.
+    pub fn class_name(&self) -> Option<&'static str> {
+        [CLASS_ID, CALLABLE_CLASS_ID, EXOTIC_CLASS_ID]
+            .into_iter()
+            .find_map(|id| unsafe {
+                let found = NonNull::new(qjs::JS_OpaqueOf(self.as_js_value(), id))?;
+                Some(found.cast::<ClassCell<()>>().as_ref().v_table.name)
+            })
+    }
+}
+
 impl<'js> Object<'js> {
     /// Returns if the object is of a certain Rust class.
     pub fn instance_of<C: JsClass<'js>>(&self) -> bool {

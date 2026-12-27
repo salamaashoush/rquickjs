@@ -234,6 +234,7 @@ pub(crate) type GetOwnPropertyNamesFunc = unsafe fn(
 pub(crate) type TypeIdFn = fn() -> TypeId;
 
 pub(crate) struct VTable {
+    pub(crate) name: &'static str,
     id_fn: TypeIdFn,
     finalizer: FinalizerFunc,
     trace: TraceFunc,
@@ -497,6 +498,7 @@ impl VTable {
 
         impl<'js, C: JsClass<'js>> HasVTable for C {
             const VTABLE: VTable = VTable {
+                name: C::NAME,
                 id_fn: TypeId::of::<C::Changed<'static>>,
                 finalizer: VTable::finalizer_impl::<'js, C>,
                 trace: VTable::trace_impl::<C>,

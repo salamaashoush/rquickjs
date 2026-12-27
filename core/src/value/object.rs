@@ -7,7 +7,7 @@ use crate::{
 use core::{iter::FusedIterator, marker::PhantomData, mem};
 
 mod property;
-pub use property::{Accessor, AsProperty, Property, PropertyFlags};
+pub use property::{Accessor, AccessorFunctions, AsProperty, Property, PropertyFlags};
 
 /// Rust representation of a JavaScript object.
 #[derive(Debug, PartialEq, Clone, Hash, Eq)]
@@ -66,6 +66,7 @@ impl<'js> Object<'js> {
     pub fn set<K: IntoAtom<'js>, V: IntoJs<'js>>(&self, key: K, value: V) -> Result<()> {
         let atom = key.into_atom(self.ctx())?;
         let val = value.into_js(self.ctx())?;
+        val.name_function(atom.atom, 0)?;
         unsafe {
             if qjs::JS_SetProperty(
                 self.0.ctx.as_ptr(),

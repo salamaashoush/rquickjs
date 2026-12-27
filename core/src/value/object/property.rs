@@ -35,6 +35,9 @@ impl<'js> Object<'js> {
         let key = key.into_atom(ctx)?;
         let (flags, value, getter, setter) = prop.config(ctx)?;
         let flags = flags | (qjs::JS_PROP_THROW as PropertyFlags);
+        value.name_function(key.atom, 0)?;
+        getter.name_function(key.atom, qjs::JS_PROP_HAS_GET as _)?;
+        setter.name_function(key.atom, qjs::JS_PROP_HAS_SET as _)?;
         unsafe {
             let res = qjs::JS_DefineProperty(
                 ctx.as_ptr(),
@@ -120,6 +123,46 @@ wrapper_impls! {
     Property<T>(value; writable configurable enumerable)
     /// The accessor descriptor of a readonly property
     Accessor<G, S>(get set; configurable enumerable)
+}
+
+/// The accessor descriptor of a property whose functions are made already.
+#[derive(Debug, Clone)]
+pub struct AccessorFunctions<'js> {
+    flags: PropertyFlags,
+    get: Option<Function<'js>>,
+    set: Option<Function<'js>>,
+}
+
+impl<'js> AccessorFunctions<'js> {
+    /// A property without either of the two is `undefined` when read, or cannot be set.
+    pub fn new(get: Option<Function<'js>>, set: Option<Function<'js>>) -> Self {
+        let mut flags = 0;
+        if get.is_some() {
+            flags |= wrapper_impls!(@flag get);
+        }
+        if set.is_some() {
+            flags |= wrapper_impls!(@flag set);
+        }
+        Self { flags, get, set }
+    }
+
+    wrapper_impls! {@flag configurable "Make the property to be configurable"}
+    wrapper_impls! {@flag enumerable "Make the property to be enumerable"}
+}
+
+impl<'js> AsProperty<'js, Function<'js>> for AccessorFunctions<'js> {
+    fn config(self, ctx: &Ctx<'js>) -> Result<(PropertyFlags, Value<'js>, Value<'js>, Value<'js>)> {
+        let value = |function: Option<Function<'js>>| match function {
+            Some(function) => function.into_value(),
+            None => Value::new_undefined(ctx.clone()),
+        };
+        Ok((
+            self.flags,
+            Value::new_undefined(ctx.clone()),
+            value(self.get),
+            value(self.set),
+        ))
+    }
 }
 
 /// Create property data descriptor from value

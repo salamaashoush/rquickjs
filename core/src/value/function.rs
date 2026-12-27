@@ -43,16 +43,25 @@ impl<'js> Function<'js> {
     where
         F: IntoJsFunc<'js, P> + 'js,
     {
+        Self::new_named(ctx, "", F::param_requirements().min(), f)
+    }
+
+    /// [`Function::new`] with its `name` and `length` from the start, which takes less than
+    /// setting them on what was made without.
+    pub fn new_named<P, F>(ctx: Ctx<'js>, name: &str, length: usize, f: F) -> Result<Self>
+    where
+        F: IntoJsFunc<'js, P> + 'js,
+    {
         let func = move |params: Params<'_, 'js>| {
             params.check_params(F::param_requirements())?;
             f.call(params)
         };
-        Self::from_rust(ctx, func, F::param_requirements().min())
+        Self::from_rust(ctx, func, name, length)
     }
 
     /// One that captures nothing, as most do, is a function of the engine's own, which calls it
     /// directly. Any other is an object that has the closure.
-    fn from_rust<F>(ctx: Ctx<'js>, func: F, length: usize) -> Result<Self>
+    fn from_rust<F>(ctx: Ctx<'js>, func: F, name: &str, length: usize) -> Result<Self>
     where
         F: RustFunc<'js> + 'js,
     {
@@ -63,8 +72,8 @@ impl<'js> Function<'js> {
                     ctx.as_ptr(),
                     Some(ffi::call_native::<F>),
                     ptr::null_mut(),
-                    c"".as_ptr().cast(),
-                    0,
+                    name.as_ptr().cast(),
+                    name.len() as _,
                     known as _,
                     0,
                     ptr::null_mut(),
@@ -82,7 +91,12 @@ impl<'js> Function<'js> {
         }
         let cls = Class::instance(ctx, RustFunction(Box::new(func)))?;
         debug_assert!(cls.is_function());
-        Function(cls.into_inner()).with_length(length)
+        let made = Function(cls.into_inner()).with_length(length)?;
+        if name.is_empty() {
+            Ok(made)
+        } else {
+            made.with_name(name)
+        }
     }
 
     /// Call the function with given arguments.
@@ -206,6 +220,22 @@ impl<'js> Function<'js> {
     }
 }
 
+impl<'js> Value<'js> {
+    /// Give a function made without a name that of the property it is about to be, as a script
+    /// does with those it defines.
+    #[inline]
+    pub(crate) fn name_function(&self, name: qjs::JSAtom, flags: qjs::c_int) -> Result<()> {
+        if self.is_object()
+            && unsafe {
+                qjs::JS_NameFunction(self.ctx.as_ptr(), self.as_js_value(), name, flags) < 0
+            }
+        {
+            return Err(self.ctx.raise_exception());
+        }
+        Ok(())
+    }
+}
+
 /// A function which can be used as a constructor.
 ///
 /// Is a subtype of function.
@@ -259,9 +289,7 @@ impl<'js> Constructor<'js> {
                 .set_prototype(proto.as_ref())?;
             Ok(res)
         };
-        let func = Function::from_rust(ctx.clone(), func, 0)?
-            .with_name(C::NAME)?
-            .with_constructor(true);
+        let func = Function::from_rust(ctx.clone(), func, C::NAME, 0)?.with_constructor(true);
         unsafe {
             qjs::JS_SetConstructor(
                 ctx.as_ptr(),
@@ -303,7 +331,7 @@ impl<'js> Constructor<'js> {
                 .set_prototype(proto.as_ref())?;
             Ok(res)
         };
-        let func = Function::from_rust(ctx.clone(), func, 0)?.with_constructor(true);
+        let func = Function::from_rust(ctx.clone(), func, "", 0)?.with_constructor(true);
         unsafe {
             qjs::JS_SetConstructor(ctx.as_ptr(), func.as_js_value(), prototype.as_js_value())
         };

@@ -1113,6 +1113,34 @@ unsafe extern "C" {
         values: *const JSValue,
     ) -> JSValue;
 }
+pub type JSLazyPropertyFunc = ::core::option::Option<
+    unsafe extern "C" fn(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        prop: JSAtom,
+        magic: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int,
+>;
+unsafe extern "C" {
+    pub fn JS_SetLazyPropertyFunc(rt: *mut JSRuntime, func: JSLazyPropertyFunc);
+}
+unsafe extern "C" {
+    pub fn JS_DefineLazyProperty(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        prop: JSAtom,
+        magic: ::core::ffi::c_int,
+        flags: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
+    pub fn JS_IsLazyProperty(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        prop: JSAtom,
+        magic: ::core::ffi::c_int,
+    ) -> bool;
+}
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct JSShape {

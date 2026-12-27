@@ -230,6 +230,11 @@ impl<'js> Ctx<'js> {
         })
     }
 
+    /// `Date.now()`, whatever a script made of it.
+    pub fn date_now(&self) -> f64 {
+        unsafe { qjs::JS_GetDateNow(self.ctx.as_ptr()) }
+    }
+
     /// Returns the global object of this context.
     pub fn globals(&self) -> Object<'js> {
         unsafe {

@@ -1104,6 +1104,13 @@ unsafe extern "C" {
     ) -> JSValue;
 }
 unsafe extern "C" {
+    pub fn JS_NewStringUtf8(
+        ctx: *mut JSContext,
+        buf: *const ::core::ffi::c_char,
+        buf_len: size_t,
+    ) -> JSValue;
+}
+unsafe extern "C" {
     pub fn JS_NewStringUTF16(ctx: *mut JSContext, buf: *const u16, len: size_t) -> JSValue;
 }
 unsafe extern "C" {
@@ -1149,6 +1156,26 @@ const _: () = {
 };
 unsafe extern "C" {
     pub fn JS_GetStringChars(val: JSValue, out: *mut JSStringChars) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_ToUtf8Len(
+        ctx: *mut JSContext,
+        plen: *mut size_t,
+        val: JSValue,
+    ) -> *const ::core::ffi::c_char;
+}
+unsafe extern "C" {
+    pub fn JS_AtomToUtf8Len(
+        ctx: *mut JSContext,
+        plen: *mut size_t,
+        atom: JSAtom,
+    ) -> *const ::core::ffi::c_char;
+}
+unsafe extern "C" {
+    pub fn JS_GetUtf8Length(ctx: *mut JSContext, val: JSValue) -> i64;
+}
+unsafe extern "C" {
+    pub fn JS_NewStringRoom(ctx: *mut JSContext, len: size_t, pval: *mut JSValue) -> *mut u8;
 }
 unsafe extern "C" {
     pub fn JS_FreeCString(ctx: *mut JSContext, ptr: *const ::core::ffi::c_char);
@@ -1355,6 +1382,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn JS_IsDate(v: JSValue) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_GetDateNow(ctx: *mut JSContext) -> f64;
 }
 unsafe extern "C" {
     pub fn JS_GetPrimitiveValue(ctx: *mut JSContext, obj: JSValue) -> JSValue;

@@ -1,4 +1,5 @@
 use crate::{qjs, util::Sealed, Ctx, Error, Result, StdString, Value};
+use alloc::vec::Vec;
 use core::{
     ffi::c_char,
     marker::PhantomData,
@@ -13,13 +14,58 @@ use core::{
 pub struct String<'js>(pub(crate) Value<'js>);
 
 impl<'js> String<'js> {
-    /// Convert the JavaScript string to a Rust string.
+    /// Convert the JavaScript string to a Rust string, with `U+FFFD` in the place of each
+    /// surrogate that has no partner, as a `USVString` has. [`CString`] keeps them.
     pub fn to_string(&self) -> Result<StdString> {
         if let Some(text) = self.latin1() {
             return Ok(Self::of_latin1(text));
         }
-        let string = self.clone().to_cstring()?.validate()?;
-        Ok(string.as_str().into())
+        Ok(self.to_utf8()?.as_str().into())
+    }
+
+    /// [`Self::to_string`], borrowed from the engine: a string of ASCII is not copied.
+    pub fn to_utf8(&self) -> Result<CString<'js, Utf8>> {
+        let ctx = &self.0.ctx;
+        let mut len = mem::MaybeUninit::uninit();
+        // SAFETY: a live string of this context, of which the engine writes UTF-8.
+        unsafe {
+            let text = qjs::JS_ToUtf8Len(ctx.as_ptr(), len.as_mut_ptr(), self.as_raw());
+            let Some(ptr) = NonNull::new(text as *mut _) else {
+                return Err(Error::Exception);
+            };
+            Ok(CString {
+                ptr,
+                len: len.assume_init() as usize,
+                ctx: ctx.clone(),
+                _encoding: PhantomData,
+            })
+        }
+    }
+
+    /// The units of UTF-16 that a script counts.
+    pub fn to_utf16(&self) -> Result<Vec<u16>> {
+        let ctx = self.0.ctx.as_ptr();
+        let mut len = mem::MaybeUninit::uninit();
+        // SAFETY: the units are copied before they are given back.
+        unsafe {
+            let units = qjs::JS_ToCStringLenUTF16(ctx, len.as_mut_ptr(), self.as_raw());
+            if units.is_null() {
+                return Err(Error::Exception);
+            }
+            let owned = slice::from_raw_parts(units, len.assume_init() as usize).to_vec();
+            qjs::JS_FreeCStringUTF16(ctx, units);
+            Ok(owned)
+        }
+    }
+
+    /// A string of these units, of which some may be half a character.
+    pub fn from_utf16(ctx: Ctx<'js>, units: &[u16]) -> Result<Self> {
+        // SAFETY: the units are read for the call.
+        unsafe {
+            let value = qjs::JS_NewStringUTF16(ctx.as_ptr(), units.as_ptr(), units.len() as _);
+            let value = ctx.handle_exception(value)?;
+            Ok(String::from_js_value(ctx, value))
+        }
     }
 
     /// The characters where the engine has them, if none is past `U+00FF` and they are in one
@@ -45,11 +91,9 @@ impl<'js> String<'js> {
         text.iter().copied().map(char::from).collect()
     }
 
-    /// Convert the JavaScript string to a Rust string, replacing invalid UTF-8
-    /// sequences with the Unicode replacement character (`U+FFFD`).
+    /// [`Self::to_string`].
     pub fn to_string_lossy(&self) -> Result<StdString> {
-        let string = self.clone().to_cstring()?;
-        Ok(StdString::from_utf8_lossy(string.as_bytes()).into_owned())
+        self.to_string()
     }
 
     /// Convert the Javascript string to a Javascript C string.
@@ -62,7 +106,7 @@ impl<'js> String<'js> {
         let len = s.len();
         let ptr = s.as_ptr();
         Ok(unsafe {
-            let js_val = qjs::JS_NewStringLen(ctx.as_ptr(), ptr as _, len as _);
+            let js_val = qjs::JS_NewStringUtf8(ctx.as_ptr(), ptr as _, len as _);
             let js_val = ctx.handle_exception(js_val)?;
             String::from_js_value(ctx, js_val)
         })
@@ -264,7 +308,12 @@ mod test {
             }
 
             let invalid: String = ctx.eval(r#""\ud800""#).unwrap();
-            assert!(matches!(invalid.to_string(), Err(Error::Utf8(_))));
+            assert_eq!(invalid.to_string().unwrap(), "\u{fffd}");
+            assert_eq!(invalid.to_utf16().unwrap(), [0xd800]);
+            let again = String::from_utf16(ctx.clone(), &[0xd800]).unwrap();
+            assert_eq!(again.to_utf16().unwrap(), [0xd800]);
+            let halves: StdString = ctx.eval(r#""a\udc00\ud800\ud83d\ude00\ud83d""#).unwrap();
+            assert_eq!(halves, "a\u{fffd}\u{fffd}😀\u{fffd}");
             assert_eq!(
                 invalid.clone().to_cstring().unwrap().as_bytes(),
                 &[0xed, 0xa0, 0x80]
@@ -279,7 +328,7 @@ mod test {
             for (source, expected) in [
                 (r#""""#, ""),
                 (r#""hello\u0000\u{1f600}""#, "hello\0😀"),
-                (r#""a\ud800b\udfffc""#, "a���b���c"),
+                (r#""a\ud800b\udfffc""#, "a\u{fffd}b\u{fffd}c"),
                 (r#""\ud83d\ude00""#, "😀"),
             ] {
                 let string: String = ctx.eval(source).unwrap();

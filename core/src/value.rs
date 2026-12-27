@@ -390,6 +390,21 @@ impl<'js> Value<'js> {
         unsafe { qjs::JS_IsError(self.value) }
     }
 
+    /// Check if the value is a `Date`
+    #[inline]
+    pub fn is_date(&self) -> bool {
+        unsafe { qjs::JS_IsDate(self.value) }
+    }
+
+    /// What a `Number`, `String`, `Boolean`, `Symbol`, `BigInt` or `Date` object holds,
+    /// whatever a script made of `valueOf`. `undefined` for any other value.
+    pub fn primitive(&self) -> Value<'js> {
+        unsafe {
+            let value = qjs::JS_GetPrimitiveValue(self.ctx.as_ptr(), self.value);
+            Value::from_js_value(self.ctx.clone(), value)
+        }
+    }
+
     /// Check if the value is an uncatchable error (e.g. from an interrupt handler)
     #[inline]
     pub fn is_uncatchable_error(&self) -> bool {

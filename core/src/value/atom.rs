@@ -183,7 +183,7 @@ mod test {
             for source in [r#""\ud800""#, r#""\udfff""#] {
                 let value: Value = ctx.eval(source).unwrap();
                 let atom = Atom::from_value(ctx.clone(), &value).unwrap();
-                assert!(matches!(atom.to_string(), Err(Error::Utf8(_))));
+                assert_eq!(atom.to_string().unwrap(), "\u{fffd}");
             }
         });
     }
@@ -201,7 +201,7 @@ mod test {
             for source in [r#""\ud800""#, r#""\udfff""#] {
                 let value: Value = ctx.eval(source).unwrap();
                 let atom = Atom::from_value(ctx.clone(), &value).unwrap();
-                assert_eq!(atom.to_string_lossy().unwrap(), "���");
+                assert_eq!(atom.to_string_lossy().unwrap(), "\u{fffd}");
             }
         });
     }

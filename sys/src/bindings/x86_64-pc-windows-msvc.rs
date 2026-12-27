@@ -1700,6 +1700,29 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn JS_IsArrayBuffer(obj: JSValue) -> bool;
 }
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct JSBufferView {
+    pub buffer: JSValue,
+    pub data: *mut u8,
+    pub byte_offset: size_t,
+    pub byte_length: size_t,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSBufferView"][::core::mem::size_of::<JSBufferView>() - 40usize];
+    ["Alignment of JSBufferView"][::core::mem::align_of::<JSBufferView>() - 8usize];
+    ["Offset of field: JSBufferView::buffer"]
+        [::core::mem::offset_of!(JSBufferView, buffer) - 0usize];
+    ["Offset of field: JSBufferView::data"][::core::mem::offset_of!(JSBufferView, data) - 16usize];
+    ["Offset of field: JSBufferView::byte_offset"]
+        [::core::mem::offset_of!(JSBufferView, byte_offset) - 24usize];
+    ["Offset of field: JSBufferView::byte_length"]
+        [::core::mem::offset_of!(JSBufferView, byte_length) - 32usize];
+};
+unsafe extern "C" {
+    pub fn JS_GetBufferView(obj: JSValue, view: *mut JSBufferView) -> bool;
+}
 unsafe extern "C" {
     pub fn JS_IsLengthTracking(obj: JSValue) -> bool;
 }

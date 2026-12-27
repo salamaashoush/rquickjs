@@ -5,7 +5,7 @@ use crate::{
     Value,
 };
 use core::{
-    assert, debug_assert_eq, fmt,
+    debug_assert_eq, fmt,
     marker::PhantomData,
     mem::{self, MaybeUninit},
     ops::Deref,
@@ -140,16 +140,13 @@ impl<'js, T> TypedArray<'js, T> {
         Self::from_arraybuffer(ab)
     }
 
-    /// Get the length of the typed array in elements.
+    /// Get the length of the typed array in elements, which is 0 once its buffer is detached.
     pub fn len(&self) -> usize {
-        //Self::get_raw(&self.0).expect("Not a TypedArray").0
-        let ctx = &self.0.ctx;
-        let value = self.0.as_js_value();
-        unsafe {
-            let val = qjs::JS_GetProperty(ctx.as_ptr(), value, PredefinedAtom::Length as _);
-            assert!(qjs::JS_IsInt(val));
-            qjs::JS_VALUE_GET_INT(val) as _
-        }
+        // Not the `length` property, whose getter a script may have replaced.
+        let Some((size, len, _)) = Self::get_raw_bytes(self.as_value()) else {
+            return 0;
+        };
+        len / size.max(1)
     }
 
     /// Returns whether a typed array is empty.

@@ -274,9 +274,9 @@ impl<'js> ArrayBuffer<'js> {
         })))
     }
 
-    /// Get the length of the array buffer in bytes.
+    /// Get the length of the array buffer in bytes, which is 0 once it is detached.
     pub fn len(&self) -> usize {
-        Self::get_raw(&self.0).expect("Not an ArrayBuffer").len()
+        Self::get_raw(&self.0).map_or(0, |raw| raw.len())
     }
 
     /// Returns whether an array buffer is empty.

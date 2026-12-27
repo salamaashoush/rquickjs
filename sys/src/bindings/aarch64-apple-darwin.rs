@@ -1822,6 +1822,36 @@ unsafe extern "C" {
     pub fn JS_NewSettledPromise(ctx: *mut JSContext, is_reject: bool, value: JSValue) -> JSValue;
 }
 unsafe extern "C" {
+    pub fn JS_NewCollection(ctx: *mut JSContext, is_set: bool) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetCollectionSize(obj: JSValue) -> i64;
+}
+unsafe extern "C" {
+    pub fn JS_GetCollectionEntries(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        max: u32,
+        entries: *mut JSValue,
+    ) -> u32;
+}
+unsafe extern "C" {
+    pub fn JS_FindInCollection(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        key: JSValue,
+        pvalue: *mut JSValue,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn JS_AddToCollection(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        key: JSValue,
+        value: JSValue,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
     pub fn JS_NewSymbol(
         ctx: *mut JSContext,
         description: *const ::core::ffi::c_char,

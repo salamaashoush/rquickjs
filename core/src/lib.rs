@@ -41,7 +41,7 @@ pub use value::{
     array, atom, convert, function, module, object, promise, proxy, Array, Atom, BigInt, CString,
     CStringEncoding, Coerced, Constructor, Exception, Filter, FromAtom, FromIteratorJs, FromJs,
     Function, IntoAtom, IntoJs, IteratorJs, Module, Null, Object, Promise, Proxy, String, Symbol,
-    Type, Undefined, Utf8, Value, WriteOptions, WriteOptionsEndianness, Wtf8,
+    Type, Undefined, Utf8, Value, WeakObject, WriteOptions, WriteOptionsEndianness, Wtf8,
 };
 
 pub mod allocator;

@@ -9,7 +9,7 @@ use syn::{
 };
 
 use crate::{
-    attrs::{take_attributes, OptionList, ValueOption},
+    attrs::{take_attributes, FlagOption, OptionList, ValueOption},
     common::{add_js_lifetime, crate_ident, kw, Case, BASE_PREFIX, IMPL_PREFIX},
 };
 
@@ -23,6 +23,7 @@ pub(crate) struct ImplConfig {
     pub(crate) prefix: Option<String>,
     pub(crate) crate_: Option<String>,
     pub(crate) rename_all: Option<Case>,
+    pub(crate) enumerable: bool,
 }
 
 impl ImplConfig {
@@ -37,6 +38,9 @@ impl ImplConfig {
             ImplOption::RenameAll(x) => {
                 self.rename_all = Some(x.value);
             }
+            ImplOption::Enumerable(x) => {
+                self.enumerable = x.is_true();
+            }
         }
     }
 }
@@ -45,6 +49,7 @@ pub(crate) enum ImplOption {
     Prefix(ValueOption<kw::prefix, LitStr>),
     Crate(ValueOption<Token![crate], LitStr>),
     RenameAll(ValueOption<kw::rename_all, Case>),
+    Enumerable(FlagOption<kw::enumerable>),
 }
 
 impl Parse for ImplOption {
@@ -55,6 +60,8 @@ impl Parse for ImplOption {
             input.parse().map(Self::Crate)
         } else if input.peek(kw::rename_all) {
             input.parse().map(Self::RenameAll)
+        } else if input.peek(kw::enumerable) {
+            input.parse().map(Self::Enumerable)
         } else {
             Err(syn::Error::new(input.span(), "invalid impl attribute"))
         }
@@ -142,7 +149,10 @@ pub(crate) fn expand(options: OptionList<ImplOption>, item: ItemImpl) -> Result<
         match item {
             syn::ImplItem::Const(_item) => {}
             syn::ImplItem::Fn(item) => {
-                let function = Method::parse_impl_fn(item, &self_ty)?;
+                let mut function = Method::parse_impl_fn(item, &self_ty)?;
+                if config.enumerable && !function.config.prop && !function.config.is_symbol() {
+                    function.config.enumerable.get_or_insert(true);
+                }
                 let span = function.attr_span;
                 if function.config.prop {
                     props.push(function);
@@ -231,6 +241,11 @@ pub(crate) fn expand(options: OptionList<ImplOption>, item: ItemImpl) -> Result<
         let name = c.function.expand_carry_type_name(IMPL_PREFIX);
 
         let js_added_generics = add_js_lifetime(&generics);
+        let constructor_length = c
+            .config
+            .length
+            .as_ref()
+            .map(|length| quote!(let constr = constr.with_length(#length)?;));
 
         let static_function_apply =
             functions
@@ -253,7 +268,8 @@ pub(crate) fn expand(options: OptionList<ImplOption>, item: ItemImpl) -> Result<
         quote! {
             impl #js_added_generics #crate_name::class::impl_::ConstructorCreator<'js,#self_ty> for #crate_name::class::impl_::ConstructorCreate<#self_ty> {
                 fn create_constructor(&self, ctx: &#crate_name::Ctx<'js>) -> #crate_name::Result<Option<#crate_name::function::Constructor<'js>>>{
-                    let constr = #crate_name::function::Constructor::new_class::<#self_ty,_,_>(ctx.clone(),#name)?;
+                    let constr = #crate_name::function::Constructor::new_only_class::<#self_ty,_,_>(ctx.clone(),#name)?;
+                    #constructor_length
                     #(#static_function_apply)*
                     #(#static_accessor_apply)*
                     Ok(Some(constr))

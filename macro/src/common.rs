@@ -137,6 +137,7 @@ pub(crate) mod kw {
     syn::custom_keyword!(configurable);
     syn::custom_keyword!(enumerable);
     syn::custom_keyword!(writable);
+    syn::custom_keyword!(length);
     syn::custom_keyword!(prop);
     syn::custom_keyword!(prefix);
     syn::custom_keyword!(declare);

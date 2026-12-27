@@ -21,7 +21,7 @@ pub use convert::{Coerced, FromAtom, FromIteratorJs, FromJs, IntoAtom, IntoJs, I
 pub use exception::Exception;
 pub use function::{Constructor, Function};
 pub use module::{Module, WriteOptions, WriteOptionsEndianness};
-pub use object::{Filter, Object};
+pub use object::{Filter, Object, WeakObject};
 pub use promise::Promise;
 pub use proxy::Proxy;
 pub use string::{CString, CStringEncoding, String, Utf8, Wtf8};

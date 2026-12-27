@@ -183,6 +183,7 @@ pub fn function(attr: TokenStream1, item: TokenStream1) -> TokenStream1 {
 /// | `crate`      | String    | Changes the name from which the attribute tries to use rquickjs types. Use when the name behind which the rquickjs crate is declared is not properly resolved by the macro.             |
 /// | `rename`     | String    | Changes the name of the implemented class on the JavaScript side.                                                                                                                       |
 /// | `rename_all` | Casing    | Converts the case of all the fields of this struct which have implement accessors. Can be one of `lowercase`, `UPPERCASE`, `camelCase`, `PascalCase`,`snake_case`, or `SCREAMING_SNAKE` |
+/// | `enumerable` | Flag      | Makes the methods, getters and setters enumerable unless they say otherwise or their name is a symbol, as Web IDL has them. |
 ///
 ///
 /// # Item options
@@ -196,9 +197,10 @@ pub fn function(attr: TokenStream1, item: TokenStream1) -> TokenStream1 {
 /// | `set`          | Flag                                                              | Makes this method a setter for a field of the same name.                                        |
 /// | `prop`         | Flag                                                              | Declares a JS **data property** on the prototype. The function takes no receiver, is evaluated once at class registration time, and its return value becomes the property's value. Useful for Web IDL hooks like `Symbol.toStringTag` where the spec mandates a data (not accessor) descriptor. |
 /// | `enumerable`   | Flag                                                              | Makes the property enumerable in JavaScript. Defaults to `false`.                               |
-/// | `configurable` | Flag                                                              | Makes the property configurable in JavaScript (i.e. the descriptor can later be redefined or deleted). Defaults to `true` for a method and `false` for a getter, setter, or `prop`. |
+/// | `configurable` | Flag                                                              | Makes the property configurable in JavaScript (i.e. the descriptor can later be redefined or deleted). Defaults to `true` for a method, getter or setter and `false` for a `prop`. |
 /// | `writable`     | Flag                                                              | Makes the property writable in JavaScript. Defaults to `true` for a method and `false` for a `prop`, matching Web IDL defaults for things like `@@toStringTag`. Not valid on a getter or setter. |
 /// | `rename`       | String or [`PredefinedAtom`](rquickjs_core::atom::PredefinedAtom) | Changes the name of the field getter and/or setter to the specified name in JavaScript.         |
+/// | `length`       | Number                                                            | The `length` of the method or constructor, where that is not the number of parameters that have to be given. |
 /// | `static`       | Flag                                                              | Makes the method a static method i.e. defined on the type constructor instead of the prototype. |
 /// | `constructor`  | Flag                                                              | Marks this method a the constructor for this type.                                              |
 /// | `skip`         | Flag                                                              | Skips defining this method on the JavaScript class.                                             |

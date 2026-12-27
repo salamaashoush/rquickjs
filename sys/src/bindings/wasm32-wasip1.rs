@@ -1311,6 +1311,12 @@ unsafe extern "C" {
     pub fn JS_IsWeakRef(val: JSValue) -> bool;
 }
 unsafe extern "C" {
+    pub fn JS_NewWeakRef(ctx: *mut JSContext, obj: JSValue) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetWeakRefTarget(ref_: JSValue) -> JSValue;
+}
+unsafe extern "C" {
     pub fn JS_IsWeakSet(val: JSValue) -> bool;
 }
 unsafe extern "C" {

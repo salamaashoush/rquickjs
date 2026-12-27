@@ -241,6 +241,11 @@ impl<'js> Value<'js> {
 pub struct Constructor<'js>(pub(crate) Function<'js>);
 
 impl<'js> Constructor<'js> {
+    /// Set the `length` property.
+    pub fn with_length(self, length: usize) -> Result<Self> {
+        self.0.with_length(length).map(Self)
+    }
+
     /// Creates a Rust constructor function for a Rust class.
     ///
     /// Note that this function creates a constructor from a given function, the returned constructor
@@ -250,7 +255,32 @@ impl<'js> Constructor<'js> {
         F: IntoJsFunc<'js, P> + 'js,
         C: JsClass<'js>,
     {
+        Self::class::<C, F, P, false>(ctx, f)
+    }
+
+    /// [`Self::new_class`] of one that throws when it is called without `new`, as a class of a
+    /// script's own does.
+    pub fn new_only_class<C, F, P>(ctx: Ctx<'js>, f: F) -> Result<Self>
+    where
+        F: IntoJsFunc<'js, P> + 'js,
+        C: JsClass<'js>,
+    {
+        Self::class::<C, F, P, true>(ctx, f)
+    }
+
+    fn class<C, F, P, const NEW_ONLY: bool>(ctx: Ctx<'js>, f: F) -> Result<Self>
+    where
+        F: IntoJsFunc<'js, P> + 'js,
+        C: JsClass<'js>,
+    {
         let func = move |params: Params<'_, 'js>| -> Result<Value<'js>> {
+            if NEW_ONLY && !params.is_constructor() {
+                let message = alloc::format!(
+                    "Class constructor {} cannot be invoked without 'new'",
+                    C::NAME
+                );
+                return Err(crate::Exception::throw_type(params.ctx(), &message));
+            }
             params.check_params(F::param_requirements())?;
             // `new` of the class itself, whose prototype no script can replace: what it makes
             // has that one from the start.
@@ -286,7 +316,10 @@ impl<'js> Constructor<'js> {
                 .set_prototype(proto.as_ref())?;
             Ok(res)
         };
-        let func = Function::from_rust(ctx.clone(), func, C::NAME, 0)?.with_constructor(true);
+        let func = {
+            let length = F::param_requirements().min();
+            Function::from_rust(ctx.clone(), func, C::NAME, length)?.with_constructor(true)
+        };
         unsafe {
             qjs::JS_SetConstructor(
                 ctx.as_ptr(),

@@ -4,7 +4,8 @@ use quote::quote;
 use syn::{
     parse::{Parse, ParseStream},
     spanned::Spanned,
-    Attribute, Block, Error, Expr, ImplItemFn, LitStr, Result, Signature, Token, Type, Visibility,
+    Attribute, Block, Error, Expr, ImplItemFn, LitInt, LitStr, Result, Signature, Token, Type,
+    Visibility,
 };
 
 use crate::{
@@ -25,6 +26,7 @@ pub(crate) struct MethodConfig {
     pub set: bool,
     pub prop: bool,
     pub rename: Option<Expr>,
+    pub length: Option<LitInt>,
 }
 
 impl MethodConfig {
@@ -60,6 +62,9 @@ impl MethodConfig {
             MethodOption::Rename(x) => {
                 self.rename = Some(x.value.clone());
             }
+            MethodOption::Length(x) => {
+                self.length = Some(x.value.clone());
+            }
         }
     }
 }
@@ -75,6 +80,7 @@ pub(crate) enum MethodOption {
     Set(FlagOption<kw::set>),
     Prop(FlagOption<kw::prop>),
     Rename(ValueOption<kw::rename, Expr>),
+    Length(ValueOption<kw::length, LitInt>),
 }
 
 impl Parse for MethodOption {
@@ -99,6 +105,8 @@ impl Parse for MethodOption {
             input.parse().map(Self::Prop)
         } else if input.peek(kw::rename) {
             input.parse().map(Self::Rename)
+        } else if input.peek(kw::length) {
+            input.parse().map(Self::Length)
         } else {
             Err(syn::Error::new(input.span(), "invalid method attribute"))
         }
@@ -141,6 +149,10 @@ impl MethodConfig {
                 span,
                 "a constructor's property attributes can't be set.",
             ));
+        }
+
+        if self.length.is_some() && (self.get || self.set || self.prop) {
+            return Err(Error::new(span, "only a method has a length."));
         }
 
         if self.writable.is_some() && (self.get || self.set) {
@@ -187,11 +199,20 @@ impl Attributes {
 }
 
 impl MethodConfig {
+    /// Whether the name is one of the symbols of `PredefinedAtom`.
+    pub fn is_symbol(&self) -> bool {
+        let Some(Expr::Path(name)) = &self.rename else {
+            return false;
+        };
+        let last = name.path.segments.last();
+        last.is_some_and(|last| last.ident.to_string().starts_with("Symbol"))
+    }
+
     pub fn attributes(&self) -> Attributes {
-        // Methods are writable and configurable by default
+        // As in a class of the language's own, what is no plain property is configurable
         let method = !(self.get || self.set || self.prop);
         Attributes {
-            configurable: self.configurable.unwrap_or(method),
+            configurable: self.configurable.unwrap_or(!self.prop),
             enumerable: self.enumerable.unwrap_or(false),
             writable: self.writable.unwrap_or(method),
         }
@@ -340,10 +361,18 @@ impl Method {
         let func_name_str = self.name(case);
         let js_func_name = self.function.expand_carry_type_name(prefix);
         let attributes = self.config.attributes().expand();
+        let function = match &self.config.length {
+            Some(length) => quote! {
+                #lib_crate::Function::new(#object_name.ctx().clone(), <#self_ty>::#js_func_name)?
+                    .with_name(#func_name_str)?
+                    .with_length(#length)?
+            },
+            None => quote!(<#self_ty>::#js_func_name),
+        };
         quote! {
             #object_name.prop(
                 #func_name_str,
-                #lib_crate::object::Property::from(<#self_ty>::#js_func_name)
+                #lib_crate::object::Property::from(#function)
                     #attributes,
             )?;
         }

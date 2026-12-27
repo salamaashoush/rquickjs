@@ -90,11 +90,11 @@ impl JsAccessor {
         let get = self.get.as_ref().map(|g| &g.config);
         let set = self.set.as_ref().map(|s| &s.config);
         let attribute = |f: fn(&super::method::MethodConfig) -> Option<bool>| {
-            get.and_then(f).or_else(|| set.and_then(f)).unwrap_or(false)
+            get.and_then(f).or_else(|| set.and_then(f))
         };
         Attributes {
-            configurable: attribute(|c| c.configurable),
-            enumerable: attribute(|c| c.enumerable),
+            configurable: attribute(|c| c.configurable).unwrap_or(true),
+            enumerable: attribute(|c| c.enumerable).unwrap_or(false),
             writable: false,
         }
     }

@@ -14,7 +14,41 @@ pub use property::{Accessor, AccessorFunctions, AsProperty, Property, PropertyFl
 #[repr(transparent)]
 pub struct Object<'js>(pub(crate) Value<'js>);
 
+/// An object that is not kept: a `WeakRef`, whatever a script made of that.
+#[derive(Clone, Debug)]
+pub struct WeakObject<'js>(Value<'js>);
+
+impl<'js> WeakObject<'js> {
+    /// The object, if it is still there.
+    pub fn upgrade(&self) -> Option<Object<'js>> {
+        // SAFETY: one that `Object::downgrade` made, which is all the call takes.
+        let value = unsafe {
+            let ctx = self.0.ctx.clone();
+            let target = qjs::JS_GetWeakRefTarget(self.0.as_js_value());
+            Value::from_js_value(ctx, target)
+        };
+        value.into_object()
+    }
+}
+
+impl<'js> crate::class::Trace<'js> for WeakObject<'js> {
+    fn trace<'a>(&self, tracer: crate::class::Tracer<'a, 'js>) {
+        self.0.trace(tracer)
+    }
+}
+
 impl<'js> Object<'js> {
+    /// Refer to it without keeping it.
+    pub fn downgrade(&self) -> Result<WeakObject<'js>> {
+        let ctx = self.0.ctx.clone();
+        // SAFETY: a live object of this context.
+        unsafe {
+            let made = qjs::JS_NewWeakRef(ctx.as_ptr(), self.0.as_js_value());
+            let made = ctx.handle_exception(made)?;
+            Ok(WeakObject(Value::from_js_value(ctx, made)))
+        }
+    }
+
     /// Create a new JavaScript object
     pub fn new(ctx: Ctx<'js>) -> Result<Self> {
         Ok(unsafe {

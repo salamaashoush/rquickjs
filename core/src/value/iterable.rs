@@ -194,6 +194,12 @@ impl<'js, T> JsIterator<'js, T> {
         self.iterator
     }
 
+    /// One that throws has nothing more to give.
+    fn failed<V>(&mut self, error: Error) -> Result<V> {
+        self.done = true;
+        Err(error)
+    }
+
     /// Maps this iterator to yield a different type.
     ///
     /// This is useful when you have a `JsIterator<Value>` and want to convert
@@ -217,17 +223,18 @@ impl<'js, T: FromJs<'js>> Iterator for JsIterator<'js, T> {
 
         let next_fn: Function<'js> = match self.iterator.get(PredefinedAtom::Next) {
             Ok(f) => f,
-            Err(e) => return Some(Err(e)),
+            Err(e) => return Some(self.failed(e)),
         };
 
         let result: Object<'js> = match next_fn.call((This(self.iterator.clone()),)) {
             Ok(r) => r,
-            Err(e) => return Some(Err(e)),
+            Err(e) => return Some(self.failed(e)),
         };
 
-        let done: bool = match result.get(PredefinedAtom::Done) {
-            Ok(d) => d,
-            Err(e) => return Some(Err(e)),
+        // Left out, it is not done.
+        let done = match result.get::<_, crate::Coerced<bool>>(PredefinedAtom::Done) {
+            Ok(d) => d.0,
+            Err(e) => return Some(self.failed(e)),
         };
 
         if done {
@@ -237,7 +244,7 @@ impl<'js, T: FromJs<'js>> Iterator for JsIterator<'js, T> {
 
         let value: Value<'js> = match result.get(PredefinedAtom::Value) {
             Ok(v) => v,
-            Err(e) => return Some(Err(e)),
+            Err(e) => return Some(self.failed(e)),
         };
 
         Some(T::from_js(self.iterator.ctx(), value))

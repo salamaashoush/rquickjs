@@ -216,16 +216,20 @@ impl<'js> Object<'js> {
         }
     }
 
-    /// Check instance of object
+    /// Check instance of object. Where asking throws, it is none, and nothing is left thrown.
     pub fn is_instance_of(&self, class: impl AsRef<Value<'js>>) -> bool {
         let class = class.as_ref();
-        0 != unsafe {
+        let answer = unsafe {
             qjs::JS_IsInstanceOf(
                 self.0.ctx.as_ptr(),
                 self.0.as_js_value(),
                 class.as_js_value(),
             )
+        };
+        if answer < 0 {
+            self.0.ctx.catch();
         }
+        answer > 0
     }
 
     /// Convert into an array

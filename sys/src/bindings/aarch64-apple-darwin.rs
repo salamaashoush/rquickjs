@@ -1724,6 +1724,15 @@ unsafe extern "C" {
     ) -> JSValue;
 }
 unsafe extern "C" {
+    pub fn JS_NewUint8ArrayView(
+        ctx: *mut JSContext,
+        proto: JSValue,
+        buffer: JSValue,
+        offset: size_t,
+        len: size_t,
+    ) -> JSValue;
+}
+unsafe extern "C" {
     pub fn JS_GetTypedArrayType(obj: JSValue) -> ::core::ffi::c_int;
 }
 unsafe extern "C" {

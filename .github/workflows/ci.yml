@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - master
+      - ferrijs
   pull_request:
 
 # Only run on the latest ref

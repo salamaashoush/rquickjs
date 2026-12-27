@@ -1770,6 +1770,32 @@ pub const JSPromiseStateEnum_JS_PROMISE_FULFILLED: JSPromiseStateEnum = 1;
 pub const JSPromiseStateEnum_JS_PROMISE_REJECTED: JSPromiseStateEnum = 2;
 pub type JSPromiseStateEnum = ::core::ffi::c_int;
 unsafe extern "C" {
+    pub fn JS_NewPendingPromise(ctx: *mut JSContext) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_SettlePromise(ctx: *mut JSContext, promise: JSValue, is_reject: bool, value: JSValue);
+}
+pub type JSPromiseReaction = ::core::option::Option<
+    unsafe extern "C" fn(
+        ctx: *mut JSContext,
+        is_reject: bool,
+        value: JSValue,
+        opaque: *mut ::core::ffi::c_void,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> JSValue,
+>;
+unsafe extern "C" {
+    pub fn JS_PromiseReact(
+        ctx: *mut JSContext,
+        promise: JSValue,
+        func: JSPromiseReaction,
+        opaque: *mut ::core::ffi::c_void,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
     pub fn JS_NewPromiseCapability(ctx: *mut JSContext, resolving_funcs: *mut JSValue) -> JSValue;
 }
 unsafe extern "C" {

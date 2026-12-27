@@ -3,7 +3,7 @@ use crate::{
     atom::PredefinedAtom, qjs, Ctx, Error, FromJs, Function, IntoJs, Object, Result, Value,
 };
 #[cfg(feature = "futures")]
-use crate::{function::This, CatchResultExt, CaughtError};
+use crate::{CatchResultExt, CaughtError};
 #[cfg(feature = "futures")]
 use alloc::rc::Rc;
 #[cfg(feature = "futures")]
@@ -14,8 +14,6 @@ use core::{
     pin::Pin,
     task::{Context as TaskContext, Poll, Waker},
 };
-#[cfg(all(feature = "std", feature = "futures"))]
-use std::println;
 
 /// The execution state of a promise.
 #[derive(Clone, Copy, Eq, PartialEq, Debug)]
@@ -50,28 +48,21 @@ impl<'js> Promise<'js> {
         F: Future<Output = R> + 'js,
         R: IntoJs<'js>,
     {
-        let (promise, resolve, reject) = ctx.promise()?;
+        let promise = Self::pending(ctx)?;
+        let settled = promise.clone();
         let ctx_clone = ctx.clone();
         let future = async move {
             let res = future.await.into_js(&ctx_clone).catch(&ctx_clone);
 
-            let err = match res {
-                Ok(x) => resolve.call::<_, ()>((x,)),
-                Err(e) => match e {
-                    CaughtError::Exception(e) => reject.call::<_, ()>((e,)),
-                    CaughtError::Value(e) => reject.call::<_, ()>((e,)),
-                    CaughtError::Error(e) => {
-                        let is_exception = unsafe { qjs::JS_IsException(e.throw(&ctx_clone)) };
-                        debug_assert!(is_exception);
-                        let e = ctx_clone.catch();
-                        reject.call::<_, ()>((e,))
-                    }
-                },
-            };
-            // TODO figure out something better to do here.
-            if let Err(_e) = err {
-                #[cfg(feature = "std")]
-                println!("promise handle function returned error:{}", _e);
+            match res {
+                Ok(x) => settled.settle(Ok(x)),
+                Err(CaughtError::Exception(e)) => settled.settle(Err(e.into_value())),
+                Err(CaughtError::Value(e)) => settled.settle(Err(e)),
+                Err(CaughtError::Error(e)) => {
+                    let is_exception = unsafe { qjs::JS_IsException(e.throw(&ctx_clone)) };
+                    debug_assert!(is_exception);
+                    settled.settle(Err(ctx_clone.catch()));
+                }
             }
         };
         ctx.spawn(future);
@@ -81,6 +72,29 @@ impl<'js> Promise<'js> {
     /// Create a new JavaScript promise along with its resolve and reject functions.
     pub fn new(ctx: &Ctx<'js>) -> Result<(Self, Function<'js>, Function<'js>)> {
         ctx.promise()
+    }
+
+    /// Create a promise that is settled with [`Promise::settle`], for which no resolve and
+    /// reject functions are made.
+    pub fn pending(ctx: &Ctx<'js>) -> Result<Self> {
+        unsafe {
+            let promise = ctx.handle_exception(qjs::JS_NewPendingPromise(ctx.as_ptr()))?;
+            Ok(Self(Object::from_js_value(ctx.clone(), promise)))
+        }
+    }
+
+    /// Settle a promise made with [`Promise::pending`], once.
+    pub fn settle(self, value: core::result::Result<Value<'js>, Value<'js>>) {
+        let is_reject = value.is_err();
+        let (Ok(value) | Err(value)) = value;
+        unsafe {
+            qjs::JS_SettlePromise(
+                self.ctx().as_ptr(),
+                self.as_js_value(),
+                is_reject,
+                value.as_js_value(),
+            )
+        }
     }
 
     /// Returns the state of the promise, either pending,resolved or rejected.
@@ -225,11 +239,15 @@ where
                 inner.borrow().wake_by_ref();
             })?;
 
-            this.promise.then()?.call::<_, ()>((
-                This(this.promise.clone()),
-                resolve.clone(),
-                resolve,
-            ))?;
+            // Not through the `then` that a script may have put in its place.
+            let ctx = this.promise.ctx();
+            unsafe {
+                let resolve = resolve.as_js_value();
+                let then =
+                    qjs::JS_PromiseThen(ctx.as_ptr(), this.promise.as_js_value(), resolve, resolve);
+                let then = ctx.handle_exception(then)?;
+                qjs::JS_FreeValue(ctx.as_ptr(), then);
+            }
             return Poll::Pending;
         }
 

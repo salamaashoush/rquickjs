@@ -16,7 +16,7 @@ parallel = ["rquickjs/parallel"]
 [dev-dependencies]
 criterion = { version = "0.8.2", features = ["html_reports"] }
 futures = "0.3"
-rquickjs = { path = "..", features = ["futures"] }
+rquickjs = { package = "ferrijs-engine", path = "..", features = ["futures"] }
 
 [[bench]]
 name = "async_bench"

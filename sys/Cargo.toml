@@ -1,14 +1,28 @@
 [package]
-name = "rquickjs-sys"
+name = "ferrijs-engine-sys"
 version = "0.15.0"
-authors = ["Mees Delzenne <mees.delzenne@gmail.com>"]
+authors = ["Mees Delzenne <mees.delzenne@gmail.com>", "Salama Ashoush <salamaashoush@gmail.com>"]
 edition = "2021"
 license = "MIT"
 readme = "README.md"
-description = "QuickJS bindings for rquickjs"
+include = [
+  "/build.rs",
+  "/README.md",
+  "/quickjs.bind.h",
+  "/src/**",
+  "/vendor/**",
+  "/wasm-shim/**",
+  "/quickjs/*.c",
+  "/quickjs/*.h",
+  "/quickjs/LICENSE",
+]
+description = "The C part of ferrijs-engine: quickjs-ng with patches, and its bindings"
 keywords = ["quickjs", "ecmascript", "javascript", "es6", "es2020"]
 categories = ["external-ffi-bindings"]
-repository = "https://github.com/DelSkayn/rquickjs.git"
+repository = "https://github.com/salamaashoush/rquickjs"
+
+[lib]
+name = "rquickjs_sys"
 
 [build-dependencies]
 cc = "1"

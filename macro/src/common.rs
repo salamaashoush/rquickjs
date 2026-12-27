@@ -73,12 +73,14 @@ impl Case {
 }
 
 pub(crate) fn crate_ident() -> Result<String> {
-    match proc_macro_crate::crate_name("rquickjs") {
+    match proc_macro_crate::crate_name("ferrijs-engine") {
         Err(e) => Err(Error::new(
             Span::call_site(),
-            format_args!("could not find rquickjs package: {e}"),
+            format_args!("could not find the ferrijs-engine package: {e}"),
         )),
         Ok(FoundCrate::Itself) => Ok("rquickjs".to_owned()),
+        // A dependency that is not renamed goes by the name of the library.
+        Ok(FoundCrate::Name(x)) if x == "ferrijs_engine" => Ok("rquickjs".to_owned()),
         Ok(FoundCrate::Name(x)) => Ok(x.to_string()),
     }
 }

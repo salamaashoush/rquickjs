@@ -1,14 +1,17 @@
 [package]
-name = "rquickjs-core"
+name = "ferrijs-engine-core"
 version = "0.15.0"
-authors = ["Mees Delzenne <mees.delzenne@gmail.com>", "K. <kayo@illumium.org>"]
+authors = ["Mees Delzenne <mees.delzenne@gmail.com>", "K. <kayo@illumium.org>", "Salama Ashoush <salamaashoush@gmail.com>"]
 edition = "2021"
 license = "MIT"
 readme = "README.md"
-description = "High level bindings to the QuickJS JavaScript engine"
+description = "The core of ferrijs-engine, a patched rquickjs"
 keywords = ["quickjs", "ecmascript", "javascript", "es6", "es2020"]
 categories = ["api-bindings"]
-repository = "https://github.com/DelSkayn/rquickjs.git"
+repository = "https://github.com/salamaashoush/rquickjs"
+
+[lib]
+name = "rquickjs_core"
 
 [package.metadata.docs.rs]
 features = ["full-async", "doc-cfg"]
@@ -36,7 +39,7 @@ tokio = { version = "1", default-features = false, features = [
   "macros",
   "sync",
 ] }
-rquickjs.path = "../"
+rquickjs = { package = "ferrijs-engine", path = "../" }
 approx = "0.7"
 trybuild = "1"
 

@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## ferrijs-engine 0.15.0
+
+The first release of the fork, from rquickjs 0.15.0 and quickjs-ng 0.19.0.
+
+### Breaking Changes
+
+- Bytecode of another version of the engine is not read.
+- A class of the `class` macro throws when it is called without `new`, and its accessors are configurable.
+- A Rust `String` gets U+FFFD for a surrogate that has no partner, where the conversion failed. `CString` keeps it.
+- `Object::is_instance_of` is false, and leaves no exception, where asking throws.
+
+### Added
+
+- Functions made of Rust ones that capture nothing are functions of the engine's own, and arguments are borrowed.
+- `WeakObject`, `String::to_utf8`, `to_utf16` and `from_utf16`, `Value::primitive`, `Value::is_date` and `Ctx::date_now`.
+- `methods(enumerable)` and `length` in the macro.
+
+### Changed
+
+- Objects, calls, JSON, regular expressions, maps, number printing and text conversion are faster.
+
+### Fixed
+
+- `JsIterator` takes a step that leaves out `done`, and ends once it threw.
+
 ## Unreleased
 
 ### Breaking Changes

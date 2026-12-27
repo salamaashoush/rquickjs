@@ -10,7 +10,8 @@ use core::{mem::size_of, slice};
 /// Arguments retrieved from the JavaScript side for calling Rust functions.
 pub struct Params<'a, 'js> {
     ctx: Ctx<'js>,
-    function: qjs::JSValue,
+    /// `None` for one that the engine knows as the current one.
+    function: Option<qjs::JSValue>,
     this: qjs::JSValue,
     args: Cow<'a, [qjs::JSValue]>,
     is_constructor: bool,
@@ -18,6 +19,7 @@ pub struct Params<'a, 'js> {
 
 impl<'a, 'js> Params<'a, 'js> {
     /// Create params from the arguments returned by the class callback.
+    #[inline]
     pub(crate) unsafe fn from_ffi_class(
         ctx: *mut qjs::JSContext,
         function: qjs::JSValue,
@@ -56,11 +58,26 @@ impl<'a, 'js> Params<'a, 'js> {
 
         Self {
             ctx: Ctx::from_ptr(ctx),
-            function,
+            function: Some(function),
             this,
             args,
             is_constructor,
         }
+    }
+
+    /// Create params from the arguments of a function that has no object of its own.
+    #[inline]
+    pub(crate) unsafe fn from_native(
+        ctx: *mut qjs::JSContext,
+        this: qjs::JSValue,
+        argc: qjs::c_int,
+        argv: *mut qjs::JSValue,
+        is_constructor: bool,
+    ) -> Self {
+        let mut params = Self::from_ffi_class(ctx, qjs::JS_UNDEFINED, this, argc, argv, 0);
+        params.function = None;
+        params.is_constructor = is_constructor;
+        params
     }
 
     /// Checks if the parameters fit the param num requirements.
@@ -87,12 +104,36 @@ impl<'a, 'js> Params<'a, 'js> {
 
     /// Returns the value on which this function called. i.e. in `bla.foo()` the `foo` value.
     pub fn function(&self) -> Value<'js> {
-        unsafe { Value::from_js_value_const(self.ctx.clone(), self.function) }
+        unsafe {
+            let function = self
+                .function
+                .unwrap_or_else(|| qjs::JS_GetCurrentFunction(self.ctx.as_ptr()));
+            Value::from_js_value_const(self.ctx.clone(), function)
+        }
     }
 
     /// Returns the this on which this function called. i.e. in `bla.foo()` the `bla` value.
     pub fn this(&self) -> Value<'js> {
         unsafe { Value::from_js_value_const(self.ctx.clone(), self.this) }
+    }
+
+    /// [`Params::this`] as the engine has it, for as long as the call takes.
+    #[inline]
+    pub fn this_raw(&self) -> qjs::JSValueConst {
+        self.this
+    }
+
+    /// Whether this is `new` of the very function that is called, not of one that extends it.
+    #[inline]
+    pub(crate) fn is_new_of_itself(&self) -> bool {
+        unsafe {
+            let function = self
+                .function
+                .unwrap_or_else(|| qjs::JS_GetCurrentFunction(self.ctx.as_ptr()));
+            self.is_constructor
+                && qjs::JS_IsObject(self.this)
+                && qjs::JS_VALUE_GET_PTR(self.this) == qjs::JS_VALUE_GET_PTR(function)
+        }
     }
 
     /// Returns the argument at a given index..
@@ -148,6 +189,12 @@ impl<'a, 'js> ParamsAccessor<'a, 'js> {
     /// Returns the value on which this function called. i.e. in `bla.foo()` the `foo` value.
     pub fn function(&self) -> Value<'js> {
         self.params.function()
+    }
+
+    /// [`Params::this_raw`]
+    #[inline]
+    pub fn this_raw(&self) -> qjs::JSValueConst {
+        self.params.this
     }
 
     /// Returns the next arguments.

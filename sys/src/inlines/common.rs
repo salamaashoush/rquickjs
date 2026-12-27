@@ -115,3 +115,77 @@ pub fn JS_NewFloat64(d: f64) -> JSValue {
         __JS_NewFloat64(d)
     }
 }
+
+mod counted {
+    use super::{JSContext, JSValue};
+
+    extern "C" {
+        pub fn JS_FreeValue(ctx: *mut JSContext, v: JSValue);
+        pub fn JS_FreeContext(ctx: *mut JSContext);
+    }
+}
+
+#[inline(always)]
+unsafe fn ref_count(of: *mut c_void) -> *mut c_int {
+    of.cast::<u8>()
+        .sub(JS_REF_COUNT_BEFORE as usize)
+        .cast::<c_int>()
+}
+
+/// Take a reference of a value, without a call into the engine.
+#[inline(always)]
+pub unsafe fn JS_DupValue(_ctx: *mut JSContext, v: JSValueConst) -> JSValue {
+    if JS_VALUE_HAS_REF_COUNT(v) {
+        *ref_count(JS_VALUE_GET_PTR(v)) += 1;
+    }
+    v
+}
+
+/// Give a reference of a value back. Only the last one is the engine's matter.
+#[inline(always)]
+pub unsafe fn JS_FreeValue(ctx: *mut JSContext, v: JSValue) {
+    if JS_VALUE_HAS_REF_COUNT(v) {
+        let count = ref_count(JS_VALUE_GET_PTR(v));
+        if *count > 1 {
+            *count -= 1;
+        } else {
+            counted::JS_FreeValue(ctx, v);
+        }
+    }
+}
+
+#[inline(always)]
+pub unsafe fn JS_DupContext(ctx: *mut JSContext) -> *mut JSContext {
+    *ref_count(ctx.cast()) += 1;
+    ctx
+}
+
+#[inline(always)]
+pub unsafe fn JS_FreeContext(ctx: *mut JSContext) {
+    let count = ref_count(ctx.cast());
+    if *count > 1 {
+        *count -= 1;
+    } else {
+        counted::JS_FreeContext(ctx);
+    }
+}
+
+/// What `JS_GetOpaque` answers, without a call into the engine.
+#[inline(always)]
+pub unsafe fn JS_OpaqueOf(v: JSValueConst, class_id: JSClassID) -> *mut c_void {
+    if !JS_IsObject(v) {
+        return ptr::null_mut();
+    }
+    let object = JS_VALUE_GET_PTR(v).cast::<u8>();
+    let is = object
+        .add(JS_OBJECT_CLASS_ID_AT as usize)
+        .cast::<u16>()
+        .read();
+    if JSClassID::from(is) != class_id {
+        return ptr::null_mut();
+    }
+    object
+        .add(JS_OBJECT_OPAQUE_AT as usize)
+        .cast::<*mut c_void>()
+        .read()
+}

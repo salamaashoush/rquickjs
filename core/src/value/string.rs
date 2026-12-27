@@ -15,8 +15,34 @@ pub struct String<'js>(pub(crate) Value<'js>);
 impl<'js> String<'js> {
     /// Convert the JavaScript string to a Rust string.
     pub fn to_string(&self) -> Result<StdString> {
+        if let Some(text) = self.latin1() {
+            return Ok(Self::of_latin1(text));
+        }
         let string = self.clone().to_cstring()?.validate()?;
         Ok(string.as_str().into())
+    }
+
+    /// The characters where the engine has them, if none is past `U+00FF` and they are in one
+    /// piece.
+    #[inline]
+    fn latin1(&self) -> Option<&[u8]> {
+        let mut chars = mem::MaybeUninit::uninit();
+        // SAFETY: a string is not changed while there is a reference to it, which `self` is.
+        unsafe {
+            if !qjs::JS_GetStringChars(self.0.as_raw(), chars.as_mut_ptr()) {
+                return None;
+            }
+            let chars = chars.assume_init();
+            (!chars.is_wide).then(|| slice::from_raw_parts(chars.chars.cast(), chars.len as usize))
+        }
+    }
+
+    fn of_latin1(text: &[u8]) -> StdString {
+        if text.is_ascii() {
+            // SAFETY: ASCII is UTF-8.
+            return unsafe { StdString::from_utf8_unchecked(text.into()) };
+        }
+        text.iter().copied().map(char::from).collect()
     }
 
     /// Convert the JavaScript string to a Rust string, replacing invalid UTF-8
@@ -219,6 +245,23 @@ mod test {
             let owned = CString::from_string(string).unwrap();
             assert_eq!(cstring, owned);
             assert_eq!(cstring.as_bytes(), "hello\0😀".as_bytes());
+
+            for (source, text) in [
+                (r#""""#, ""),
+                (r#""\0caf\xe9 \xff""#, "\0café ÿ"),
+                (r#""\u0416".concat("ab").slice(1)"#, "ab"),
+                (
+                    r#""caf\xe9 au lait, s'il vous pla\xeet".slice(3, 28)"#,
+                    "é au lait, s'il vous plaî",
+                ),
+                (
+                    r#""\xe9".repeat(5000) + "\xe8".repeat(5000)"#,
+                    &("é".repeat(5000) + &"è".repeat(5000)),
+                ),
+            ] {
+                let read: String = ctx.eval(source).unwrap();
+                assert_eq!(read.to_string().unwrap(), text, "{source}");
+            }
 
             let invalid: String = ctx.eval(r#""\ud800""#).unwrap();
             assert!(matches!(invalid.to_string(), Err(Error::Utf8(_))));

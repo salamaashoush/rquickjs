@@ -15,6 +15,7 @@ mod types;
 
 use alloc::{borrow::ToOwned as _, boxed::Box};
 pub use args::{Args, IntoArg, IntoArgs};
+use core::{mem, ptr};
 pub use ffi::RustFunction;
 pub use params::{FromParam, FromParams, ParamRequirement, Params, ParamsAccessor};
 #[cfg(feature = "futures")]
@@ -42,14 +43,46 @@ impl<'js> Function<'js> {
     where
         F: IntoJsFunc<'js, P> + 'js,
     {
-        let func = Box::new(move |params: Params<'_, 'js>| {
+        let func = move |params: Params<'_, 'js>| {
             params.check_params(F::param_requirements())?;
             f.call(params)
-        }) as Box<dyn RustFunc<'js> + 'js>;
+        };
+        Self::from_rust(ctx, func, F::param_requirements().min())
+    }
 
-        let cls = Class::instance(ctx, RustFunction(func))?;
+    /// One that captures nothing, as most do, is a function of the engine's own, which calls it
+    /// directly. Any other is an object that has the closure.
+    fn from_rust<F>(ctx: Ctx<'js>, func: F, length: usize) -> Result<Self>
+    where
+        F: RustFunc<'js> + 'js,
+    {
+        if mem::size_of::<F>() == 0 && !mem::needs_drop::<F>() {
+            let known = length.min(u8::MAX.into());
+            let made = unsafe {
+                let made = qjs::JS_NewNativeFunction(
+                    ctx.as_ptr(),
+                    Some(ffi::call_native::<F>),
+                    ptr::null_mut(),
+                    c"".as_ptr().cast(),
+                    0,
+                    known as _,
+                    0,
+                    ptr::null_mut(),
+                );
+                Function(Object::from_js_value(
+                    ctx.clone(),
+                    ctx.handle_exception(made)?,
+                ))
+            };
+            return if known == length {
+                Ok(made)
+            } else {
+                made.with_length(length)
+            };
+        }
+        let cls = Class::instance(ctx, RustFunction(Box::new(func)))?;
         debug_assert!(cls.is_function());
-        Function(cls.into_inner()).with_length(F::param_requirements().min())
+        Function(cls.into_inner()).with_length(length)
     }
 
     /// Call the function with given arguments.
@@ -190,18 +223,33 @@ impl<'js> Constructor<'js> {
         F: IntoJsFunc<'js, P> + 'js,
         C: JsClass<'js>,
     {
-        let func = Box::new(move |params: Params<'_, 'js>| -> Result<Value<'js>> {
+        let func = move |params: Params<'_, 'js>| -> Result<Value<'js>> {
             params.check_params(F::param_requirements())?;
+            // `new` of the class itself, whose prototype no script can replace: what it makes
+            // has that one from the start.
+            let is_itself = params.is_new_of_itself();
             let this = params.this();
             let ctx = params.ctx().clone();
 
             // get the prototype of thie class from itself or the inate class prototype.
-            let proto = this
-                .into_function()
-                .map(|func| func.get(PredefinedAtom::Prototype))
-                .unwrap_or_else(|| Class::<C>::prototype(&ctx))?;
+            let proto = if is_itself {
+                None
+            } else {
+                Some(
+                    this.into_function()
+                        .map(|func| func.get(PredefinedAtom::Prototype))
+                        .unwrap_or_else(|| Class::<C>::prototype(&ctx))?,
+                )
+            };
 
             let res = f.call(params)?;
+            if is_itself && unsafe { Class::<C>::cell_of(res.as_js_value()) }.is_some() {
+                return Ok(res);
+            }
+            let proto = match proto {
+                Some(proto) => proto,
+                None => Class::<C>::prototype(&ctx)?,
+            };
             res.as_object()
                 .ok_or_else(|| Error::IntoJs {
                     from: res.type_of().as_str(),
@@ -210,8 +258,8 @@ impl<'js> Constructor<'js> {
                 })?
                 .set_prototype(proto.as_ref())?;
             Ok(res)
-        });
-        let func = Function(Class::instance(ctx.clone(), RustFunction(func))?.into_inner())
+        };
+        let func = Function::from_rust(ctx.clone(), func, 0)?
             .with_name(C::NAME)?
             .with_constructor(true);
         unsafe {
@@ -234,7 +282,7 @@ impl<'js> Constructor<'js> {
     where
         F: IntoJsFunc<'js, P> + 'js,
     {
-        let func = Box::new(move |params: Params<'_, 'js>| -> Result<Value<'js>> {
+        let func = move |params: Params<'_, 'js>| -> Result<Value<'js>> {
             params.check_params(F::param_requirements())?;
             let this = params.this();
 
@@ -254,9 +302,8 @@ impl<'js> Constructor<'js> {
                 })?
                 .set_prototype(proto.as_ref())?;
             Ok(res)
-        });
-        let func = Function(Class::instance(ctx.clone(), RustFunction(func))?.into_inner())
-            .with_constructor(true);
+        };
+        let func = Function::from_rust(ctx.clone(), func, 0)?.with_constructor(true);
         unsafe {
             qjs::JS_SetConstructor(ctx.as_ptr(), func.as_js_value(), prototype.as_js_value())
         };

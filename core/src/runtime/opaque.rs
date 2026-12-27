@@ -61,6 +61,11 @@ pub(crate) struct RuntimeOpaque<'js> {
     _marker: PhantomData<&'js ()>,
 }
 
+/// The classes that Rust types are objects of.
+pub(crate) const CLASS_ID: qjs::JSClassID = qjs::JSBuiltinClassID_JS_CLASS_INIT_COUNT as _;
+pub(crate) const CALLABLE_CLASS_ID: qjs::JSClassID = CLASS_ID + 1;
+pub(crate) const EXOTIC_CLASS_ID: qjs::JSClassID = CLASS_ID + 2;
+
 impl<'js> RuntimeOpaque<'js> {
     pub fn new() -> Self {
         RuntimeOpaque {
@@ -100,6 +105,11 @@ impl<'js> RuntimeOpaque<'js> {
         qjs::JS_NewClassID(rt, (&mut self.class_id) as *mut qjs::JSClassID);
         qjs::JS_NewClassID(rt, (&mut self.callable_class_id) as *mut qjs::JSClassID);
         qjs::JS_NewClassID(rt, (&mut self.exotic_class_id) as *mut qjs::JSClassID);
+        // A new runtime gives them out in order, so that no call has to look them up.
+        assert_eq!(
+            [self.class_id, self.callable_class_id, self.exotic_class_id],
+            [CLASS_ID, CALLABLE_CLASS_ID, EXOTIC_CLASS_ID]
+        );
 
         let class_def = qjs::JSClassDef {
             class_name: c"RustClass".as_ptr().cast(),
@@ -275,18 +285,6 @@ impl<'js> RuntimeOpaque<'js> {
         ctx: &Ctx<'a>,
     ) -> crate::Result<Value<'a>> {
         (*self.job_errors.get()).get(id, ctx)
-    }
-
-    pub fn get_class_id(&self) -> qjs::JSClassID {
-        self.class_id
-    }
-
-    pub fn get_callable_id(&self) -> qjs::JSClassID {
-        self.callable_class_id
-    }
-
-    pub fn get_exotic_id(&self) -> qjs::JSClassID {
-        self.exotic_class_id
     }
 
     /// Cleans up all the internal state.

@@ -754,3 +754,112 @@ fn ensure_correct_class_prototypes() {
     assert!(check(&a).iter().all(|x| *x));
     assert!(check(&b).iter().all(|x| *x));
 }
+
+/// A value in the engine's memory and one that needs more than it aligns to are both found,
+/// dropped once, and told from another class.
+#[test]
+fn values_live_with_their_objects() {
+    macro_rules! class {
+        ($name:ident, $align:literal) => {
+            #[repr(align($align))]
+            struct $name(u64, Arc<AtomicI32>);
+
+            impl Drop for $name {
+                fn drop(&mut self) {
+                    self.1.fetch_add(1, Ordering::SeqCst);
+                }
+            }
+            impl<'js> Trace<'js> for $name {
+                fn trace<'a>(&self, _tracer: Tracer<'a, 'js>) {}
+            }
+            unsafe impl<'js> JsLifetime<'js> for $name {
+                type Changed<'to> = $name;
+            }
+            impl<'js> JsClass<'js> for $name {
+                const NAME: &'static str = stringify!($name);
+                type Mutable = Readable;
+                fn constructor(_ctx: &Ctx<'js>) -> Result<Option<Constructor<'js>>> {
+                    Ok(None)
+                }
+            }
+        };
+    }
+    class!(Usual, 8);
+    class!(Wide, 64);
+
+    let dropped = Arc::new(AtomicI32::new(0));
+    test_with(|ctx| {
+        for index in 0..100 {
+            let usual = Class::instance(ctx.clone(), Usual(index, dropped.clone())).unwrap();
+            let wide = Class::instance(ctx.clone(), Wide(index, dropped.clone())).unwrap();
+            assert_eq!((usual.borrow().0, wide.borrow().0), (index, index));
+            assert_eq!(core::ptr::from_ref(&*wide.borrow()) as usize % 64, 0);
+            assert!(!usual.as_inner().instance_of::<Wide>());
+            assert!(!wide.as_inner().instance_of::<Usual>());
+        }
+    });
+    assert_eq!(dropped.load(Ordering::SeqCst), 200);
+}
+
+/// What `new` makes has the prototype of what it was called on, whichever that is.
+#[test]
+fn constructed_prototypes() {
+    test_with(|ctx| {
+        let made = Constructor::new_class::<Thing, _, _>(ctx.clone(), || Thing {}).unwrap();
+        ctx.globals().set("Thing", made).unwrap();
+        fn plain(ctx: Ctx<'_>) -> Result<Object<'_>> {
+            Object::new(ctx)
+        }
+        let other = Constructor::new_class::<Thing, _, _>(ctx.clone(), plain);
+        ctx.globals().set("Plain", other.unwrap()).unwrap();
+        let held: Vec<bool> = ctx
+            .eval(
+                "class More extends Thing {}
+                 function Other() {}
+                 const is = (made, by) => Object.getPrototypeOf(made) === by.prototype;
+                 [
+                     is(new Thing(), Thing),
+                     is(new More(), More),
+                     is(Reflect.construct(Thing, [], Other), Other),
+                     is(new Plain(), Plain),
+                     Thing.length === 0 && Thing.name === 'Thing',
+                 ]",
+            )
+            .catch(&ctx)
+            .unwrap();
+        assert_eq!(held, [true; 5]);
+    });
+}
+
+/// With and without something captured, and whatever it is called with.
+#[test]
+fn functions_with_and_without_captures() {
+    test_with(|ctx| {
+        let count = Arc::new(AtomicI32::new(0));
+        let counts = count.clone();
+        let plain = Function::new(ctx.clone(), |a: i32, b: i32| a + b).unwrap();
+        let with = Function::new(ctx.clone(), move |a: i32| {
+            counts.fetch_add(a, Ordering::SeqCst);
+        });
+        ctx.globals().set("plain", plain).unwrap();
+        ctx.globals().set("held", with.unwrap()).unwrap();
+        let held: Vec<bool> = ctx
+            .eval(
+                "const refused = (call) => { try { call(); return false } catch (e) { return true } };
+                 held(3); held(4);
+                 [
+                     plain(1, 2) === 3,
+                     plain.length === 2,
+                     refused(() => plain(1)),
+                     refused(() => new plain(1, 2)),
+                     plain.bind(null, 1)(2) === 3,
+                     Reflect.apply(plain, null, [4, 5]) === 9,
+                 ]",
+            )
+            .catch(&ctx)
+            .unwrap();
+        assert_eq!(held, [true; 6]);
+        assert_eq!(count.load(Ordering::SeqCst), 7);
+        assert_eq!(Arc::strong_count(&count), 2);
+    });
+}

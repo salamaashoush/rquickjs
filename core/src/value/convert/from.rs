@@ -240,6 +240,7 @@ macro_rules! from_js_impls {
     (val: $($type:ty => $($jstype:ident $getfn:ident $([$base:ty])?)*,)*) => {
         $(
             impl<'js> FromJs<'js> for $type {
+                #[inline]
                 fn from_js(_ctx: &Ctx<'js>, value: Value<'js>) -> Result<Self> {
                     let type_ = value.type_of();
                     match type_ {
@@ -260,6 +261,7 @@ macro_rules! from_js_impls {
         $(
             $(
                 impl<'js> FromJs<'js> for $type {
+                    #[inline]
                     fn from_js(ctx: &Ctx<'js>, value: Value<'js>) -> Result<Self> {
                         let num = <$base>::from_js(ctx, value)?;
                         number_match_range(num, $type::MIN as $base, $type::MAX as $base, stringify!($base), stringify!($type))?;

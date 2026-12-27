@@ -56,6 +56,9 @@ pub const JS_DUMP_OBJECTS: u32 = 131072;
 pub const JS_DUMP_ATOMS: u32 = 262144;
 pub const JS_DUMP_SHAPES: u32 = 524288;
 pub const JS_ABORT_ON_LEAKS: u32 = 1097728;
+pub const JS_REF_COUNT_BEFORE: u32 = 4;
+pub const JS_OBJECT_CLASS_ID_AT: u32 = 10;
+pub const JS_OBJECT_OPAQUE_AT: u32 = 24;
 pub const JS_ATOM_NULL: u32 = 0;
 pub const JS_CALL_FLAG_CONSTRUCTOR: u32 = 1;
 pub const JS_EVAL_OPTIONS_VERSION: u32 = 1;
@@ -214,6 +217,9 @@ unsafe extern "C" {
         data_len: ::core::ffi::c_int,
         data: *mut JSValue,
     ) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetCurrentFunction(ctx: *mut JSContext) -> JSValue;
 }
 unsafe extern "C" {
     pub fn JS_GetNativeFunctionData(
@@ -428,12 +434,6 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn JS_NewContext(rt: *mut JSRuntime) -> *mut JSContext;
-}
-unsafe extern "C" {
-    pub fn JS_FreeContext(s: *mut JSContext);
-}
-unsafe extern "C" {
-    pub fn JS_DupContext(ctx: *mut JSContext) -> *mut JSContext;
 }
 unsafe extern "C" {
     pub fn JS_GetContextOpaque(ctx: *mut JSContext) -> *mut ::core::ffi::c_void;
@@ -1021,13 +1021,7 @@ unsafe extern "C" {
     pub fn JS_ThrowOutOfMemory(ctx: *mut JSContext) -> JSValue;
 }
 unsafe extern "C" {
-    pub fn JS_FreeValue(ctx: *mut JSContext, v: JSValue);
-}
-unsafe extern "C" {
     pub fn JS_FreeValueRT(rt: *mut JSRuntime, v: JSValue);
-}
-unsafe extern "C" {
-    pub fn JS_DupValue(ctx: *mut JSContext, v: JSValue) -> JSValue;
 }
 unsafe extern "C" {
     pub fn JS_DupValueRT(rt: *mut JSRuntime, v: JSValue) -> JSValue;
@@ -1092,6 +1086,26 @@ unsafe extern "C" {
         plen: *mut size_t,
         val1: JSValue,
     ) -> *const u16;
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct JSStringChars {
+    pub chars: *const ::core::ffi::c_void,
+    pub len: u32,
+    pub is_wide: bool,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSStringChars"][::core::mem::size_of::<JSStringChars>() - 12usize];
+    ["Alignment of JSStringChars"][::core::mem::align_of::<JSStringChars>() - 4usize];
+    ["Offset of field: JSStringChars::chars"]
+        [::core::mem::offset_of!(JSStringChars, chars) - 0usize];
+    ["Offset of field: JSStringChars::len"][::core::mem::offset_of!(JSStringChars, len) - 4usize];
+    ["Offset of field: JSStringChars::is_wide"]
+        [::core::mem::offset_of!(JSStringChars, is_wide) - 8usize];
+};
+unsafe extern "C" {
+    pub fn JS_GetStringChars(val: JSValue, out: *mut JSStringChars) -> bool;
 }
 unsafe extern "C" {
     pub fn JS_FreeCString(ctx: *mut JSContext, ptr: *const ::core::ffi::c_char);

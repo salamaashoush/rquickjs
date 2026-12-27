@@ -1,24 +1,33 @@
 use super::{JsClass, Tracer};
 use crate::{
-    class::JsCell, function::Params, qjs, runtime::opaque::RuntimeOpaque, Atom, Ctx, Value,
+    class::JsCell,
+    function::Params,
+    qjs,
+    runtime::opaque::{CALLABLE_CLASS_ID, CLASS_ID, EXOTIC_CLASS_ID},
+    Atom, Ctx, Result, Value,
 };
 use alloc::boxed::Box;
-use core::{any::TypeId, mem, panic::AssertUnwindSafe, ptr::NonNull};
+use core::{
+    any::TypeId,
+    mem,
+    panic::AssertUnwindSafe,
+    ptr::{self, NonNull},
+};
 
 /// FFI finalizer, destroying the object once it is delete by the Gc.
 pub(crate) unsafe extern "C" fn class_finalizer(rt: *mut qjs::JSRuntime, val: qjs::JSValue) {
-    let class_id = RuntimeOpaque::from_runtime_ptr(rt).get_class_id();
+    let class_id = CLASS_ID;
     let ptr = qjs::JS_GetOpaque(val, class_id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
-    (ptr.as_ref().v_table.finalizer)(ptr);
+    (ptr.as_ref().v_table.finalizer)(rt, ptr);
 }
 
 /// FFI finalizer, destroying the object once it is delete by the Gc.
 pub(crate) unsafe extern "C" fn exotic_class_finalizer(rt: *mut qjs::JSRuntime, val: qjs::JSValue) {
-    let class_id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let class_id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(val, class_id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
-    (ptr.as_ref().v_table.finalizer)(ptr);
+    (ptr.as_ref().v_table.finalizer)(rt, ptr);
 }
 
 /// FFI tracing function for non callable classes.
@@ -27,7 +36,7 @@ pub(crate) unsafe extern "C" fn class_trace(
     val: qjs::JSValue,
     mark_func: qjs::JS_MarkFunc,
 ) {
-    let class_id = RuntimeOpaque::from_runtime_ptr(rt).get_class_id();
+    let class_id = CLASS_ID;
     let ptr = qjs::JS_GetOpaque(val, class_id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     let tracer = Tracer::from_ffi(rt, mark_func);
@@ -40,7 +49,7 @@ pub(crate) unsafe extern "C" fn exotic_class_trace(
     val: qjs::JSValue,
     mark_func: qjs::JS_MarkFunc,
 ) {
-    let class_id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let class_id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(val, class_id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     let tracer = Tracer::from_ffi(rt, mark_func);
@@ -49,10 +58,10 @@ pub(crate) unsafe extern "C" fn exotic_class_trace(
 
 /// FFI finalizer, destroying the object once it is delete by the Gc.
 pub(crate) unsafe extern "C" fn callable_finalizer(rt: *mut qjs::JSRuntime, val: qjs::JSValue) {
-    let class_id = RuntimeOpaque::from_runtime_ptr(rt).get_callable_id();
+    let class_id = CALLABLE_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(val, class_id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
-    (ptr.as_ref().v_table.finalizer)(ptr)
+    (ptr.as_ref().v_table.finalizer)(rt, ptr)
 }
 
 /// FFI tracing function for classes of type callable.
@@ -61,7 +70,7 @@ pub(crate) unsafe extern "C" fn callable_trace(
     val: qjs::JSValue,
     mark_func: qjs::JS_MarkFunc,
 ) {
-    let class_id = RuntimeOpaque::from_runtime_ptr(rt).get_callable_id();
+    let class_id = CALLABLE_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(val, class_id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     let tracer = Tracer::from_ffi(rt, mark_func);
@@ -77,8 +86,7 @@ pub(crate) unsafe extern "C" fn call(
     argv: *mut qjs::JSValue,
     flags: qjs::c_int,
 ) -> qjs::JSValue {
-    let rt = qjs::JS_GetRuntime(ctx);
-    let id = RuntimeOpaque::from_runtime_ptr(rt).get_callable_id();
+    let id = CALLABLE_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(function, id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     (ptr.as_ref().v_table.call)(ptr, ctx, function, this, argc, argv, flags)
@@ -91,8 +99,7 @@ pub(crate) unsafe extern "C" fn exotic_get_property(
     atom: qjs::JSAtom,
     receiver: qjs::JSValueConst,
 ) -> qjs::JSValue {
-    let rt = qjs::JS_GetRuntime(ctx);
-    let id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(obj, id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     (ptr.as_ref().v_table.get_property)(ptr, ctx, obj, atom, receiver)
@@ -107,8 +114,7 @@ pub(crate) unsafe extern "C" fn exotic_set_property(
     receiver: qjs::JSValueConst,
     flags: qjs::c_int,
 ) -> qjs::c_int {
-    let rt = qjs::JS_GetRuntime(ctx);
-    let id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(obj, id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     (ptr.as_ref().v_table.set_property)(ptr, ctx, obj, atom, receiver, value, flags)
@@ -120,8 +126,7 @@ pub(crate) unsafe extern "C" fn exotic_has_property(
     obj: qjs::JSValueConst,
     atom: qjs::JSAtom,
 ) -> qjs::c_int {
-    let rt = qjs::JS_GetRuntime(ctx);
-    let id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(obj, id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     (ptr.as_ref().v_table.has_property)(ptr, ctx, obj, atom)
@@ -133,8 +138,7 @@ pub(crate) unsafe extern "C" fn exotic_delete_property(
     obj: qjs::JSValueConst,
     prop: qjs::JSAtom,
 ) -> qjs::c_int {
-    let rt = qjs::JS_GetRuntime(ctx);
-    let id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(obj, id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     (ptr.as_ref().v_table.delete_property)(ptr, ctx, obj, prop)
@@ -147,8 +151,7 @@ pub(crate) unsafe extern "C" fn exotic_get_own_property(
     obj: qjs::JSValueConst,
     prop: qjs::JSAtom,
 ) -> qjs::c_int {
-    let rt = qjs::JS_GetRuntime(ctx);
-    let id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(obj, id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     (ptr.as_ref().v_table.get_own_property)(ptr, ctx, desc, obj, prop)
@@ -161,14 +164,13 @@ pub(crate) unsafe extern "C" fn exotic_get_own_property_names(
     plen: *mut u32,
     obj: qjs::JSValueConst,
 ) -> qjs::c_int {
-    let rt = qjs::JS_GetRuntime(ctx);
-    let id = RuntimeOpaque::from_runtime_ptr(rt).get_exotic_id();
+    let id = EXOTIC_CLASS_ID;
     let ptr = qjs::JS_GetOpaque(obj, id);
     let ptr = NonNull::new(ptr).unwrap().cast::<ClassCell<()>>();
     (ptr.as_ref().v_table.get_own_property_names)(ptr, ctx, ptab, plen, obj)
 }
 
-pub(crate) type FinalizerFunc = unsafe fn(this: NonNull<ClassCell<()>>);
+pub(crate) type FinalizerFunc = unsafe fn(rt: *mut qjs::JSRuntime, this: NonNull<ClassCell<()>>);
 pub(crate) type TraceFunc =
     for<'a> unsafe fn(this: NonNull<ClassCell<()>>, tracer: Tracer<'a, 'static>);
 pub(crate) type CallFunc = for<'a> unsafe fn(
@@ -245,9 +247,24 @@ pub(crate) struct VTable {
 }
 
 impl VTable {
-    unsafe fn finalizer_impl<'js, C: JsClass<'js>>(this: NonNull<ClassCell<()>>) {
-        let this = this.cast::<ClassCell<JsCell<C>>>();
-        let _ = Box::from_raw(this.as_ptr());
+    unsafe fn finalizer_impl<'js, C: JsClass<'js>>(
+        rt: *mut qjs::JSRuntime,
+        this: NonNull<ClassCell<()>>,
+    ) {
+        let this = this.cast::<ClassCell<JsCell<C>>>().as_ptr();
+        if ClassCell::<JsCell<C>>::IS_ENGINES {
+            // Freed also when the value's own drop panics.
+            struct Freed(*mut qjs::JSRuntime, *mut qjs::c_void);
+            impl Drop for Freed {
+                fn drop(&mut self) {
+                    unsafe { qjs::js_free_rt(self.0, self.1) }
+                }
+            }
+            let _freed = Freed(rt, this.cast());
+            ptr::drop_in_place(this);
+        } else {
+            drop(Box::from_raw(this));
+        }
     }
 
     unsafe fn trace_impl<'js, C: JsClass<'js>>(
@@ -511,6 +528,46 @@ pub(crate) struct ClassCell<T> {
 }
 
 impl<'js, T: JsClass<'js>> ClassCell<JsCell<'js, T>> {
+    /// Whether the engine's allocator has it, which is made for things of this size and counts
+    /// them against the memory limit. It aligns to 8 and no further.
+    const IS_ENGINES: bool = mem::align_of::<Self>() <= 8;
+
+    /// An object of this class with `value` in it.
+    pub(crate) unsafe fn object(
+        ctx: &Ctx<'js>,
+        prototype: qjs::JSValueConst,
+        id: qjs::JSClassID,
+        value: T,
+    ) -> Result<qjs::JSValue> {
+        let ctx_ptr = ctx.as_ptr();
+        // Before the object, which must never be seen without it.
+        let room = if Self::IS_ENGINES {
+            let room = qjs::js_malloc(ctx_ptr, mem::size_of::<Self>() as _).cast::<Self>();
+            if room.is_null() {
+                return Err(ctx.raise_exception());
+            }
+            room
+        } else {
+            Box::into_raw(Box::<Self>::new_uninit()).cast::<Self>()
+        };
+        let object = qjs::JS_NewObjectProtoClass(ctx_ptr, prototype, id);
+        match ctx.handle_exception(object) {
+            Ok(object) => {
+                room.write(Self::new(value));
+                qjs::JS_SetOpaque(object, room.cast());
+                Ok(object)
+            }
+            Err(error) => {
+                if Self::IS_ENGINES {
+                    qjs::js_free(ctx_ptr, room.cast());
+                } else {
+                    drop(Box::from_raw(room.cast::<mem::MaybeUninit<Self>>()));
+                }
+                Err(error)
+            }
+        }
+    }
+
     pub(crate) fn new(class: T) -> Self {
         ClassCell {
             v_table: VTable::get::<T>(),

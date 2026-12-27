@@ -3,10 +3,10 @@
 use crate::{
     function::Params,
     qjs::{self},
+    runtime::opaque::{CALLABLE_CLASS_ID, CLASS_ID, EXOTIC_CLASS_ID},
     value::Constructor,
     Atom, Ctx, Error, FromJs, IntoJs, JsLifetime, Object, Result, Value,
 };
-use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::{hash::Hash, marker::PhantomData, mem, ops::Deref, ptr::NonNull};
 
@@ -224,17 +224,12 @@ impl<'js, C: JsClass<'js>> Deref for Class<'js, C> {
 impl<'js, C: JsClass<'js>> Class<'js, C> {
     /// Create a class from a Rust object.
     pub fn instance(ctx: Ctx<'js>, value: C) -> Result<Class<'js, C>> {
-        let id = unsafe { class_id::<C>(&ctx)? };
+        let id = class_id::<C>();
 
         let prototype = Self::prototype(&ctx)?;
 
         let prototype = prototype.map(|x| x.as_js_value()).unwrap_or(qjs::JS_NULL);
-        let val = unsafe {
-            ctx.handle_exception(qjs::JS_NewObjectProtoClass(ctx.as_ptr(), prototype, id))?
-        };
-
-        let ptr = Box::into_raw(Box::new(ClassCell::new(value)));
-        unsafe { qjs::JS_SetOpaque(val, ptr.cast()) };
+        let val = unsafe { ClassCell::object(&ctx, prototype, id, value)? };
         Ok(Self(
             unsafe { Object::from_js_value(ctx, val) },
             PhantomData,
@@ -243,17 +238,9 @@ impl<'js, C: JsClass<'js>> Class<'js, C> {
 
     /// Create a class from a Rust object with a given prototype.
     pub fn instance_proto(value: C, proto: Object<'js>) -> Result<Class<'js, C>> {
-        let id = unsafe { class_id::<C>(proto.ctx())? };
+        let id = class_id::<C>();
 
-        let val = unsafe {
-            proto.ctx.handle_exception(qjs::JS_NewObjectProtoClass(
-                proto.ctx().as_ptr(),
-                proto.0.as_js_value(),
-                id,
-            ))?
-        };
-        let ptr = Box::into_raw(Box::new(ClassCell::new(value)));
-        unsafe { qjs::JS_SetOpaque(val, ptr.cast()) };
+        let val = unsafe { ClassCell::object(proto.ctx(), proto.0.as_js_value(), id, value)? };
         Ok(Self(
             unsafe { Object::from_js_value(proto.ctx.clone(), val) },
             PhantomData,
@@ -343,11 +330,32 @@ impl<'js, C: JsClass<'js>> Class<'js, C> {
     /// returns a pointer to the class object.
     #[inline]
     pub(crate) fn get_class_ptr(&self) -> NonNull<ClassCell<JsCell<'js, C>>> {
-        let id = unsafe { class_id::<C>(&self.ctx).expect("invalid class") };
-
-        let ptr = unsafe { qjs::JS_GetOpaque(self.0 .0.as_js_value(), id) };
+        let ptr = unsafe { qjs::JS_OpaqueOf(self.0 .0.as_js_value(), class_id::<C>()) };
 
         NonNull::new(ptr.cast()).expect("invalid class object, object didn't have opaque value")
+    }
+
+    /// The Rust value behind an object, without a reference to that of its own.
+    ///
+    /// # Safety
+    /// The value has to be alive, and be kept so by something else for `'a`: what a function is
+    /// called with is while it runs.
+    #[inline]
+    pub unsafe fn cell_of<'a>(value: qjs::JSValueConst) -> Option<&'a JsCell<'js, C>>
+    where
+        'js: 'a,
+        C: 'a,
+    {
+        let found = NonNull::new(qjs::JS_OpaqueOf(value, class_id::<C>()))?;
+        let v_table = found.cast::<ClassCell<()>>().as_ref().v_table;
+        // If the pointer is equal it must be of the right type, as the inclusion of a call to
+        // generate a TypeId means that each type must have a unique v table.
+        // however if it is not equal then it can still be the right type if the v_table is
+        // duplicated, which is possible when compilation with multiple code-gen units.
+        if !core::ptr::eq(v_table, VTable::get::<C>()) && !v_table.is_of_class::<C>() {
+            return None;
+        }
+        Some(&found.cast::<ClassCell<JsCell<'js, C>>>().as_ref().data)
     }
 
     /// Turns the class back into a generic object.
@@ -391,28 +399,7 @@ impl<'js, C: JsClass<'js>> Class<'js, C> {
 impl<'js> Object<'js> {
     /// Returns if the object is of a certain Rust class.
     pub fn instance_of<C: JsClass<'js>>(&self) -> bool {
-        let Ok(id) = (unsafe { class_id::<C>(&self.ctx) }) else {
-            return false;
-        };
-
-        // This checks if the class is of the right class id.
-        let Some(x) = NonNull::new(unsafe { qjs::JS_GetOpaque(self.0.as_js_value(), id) }) else {
-            return false;
-        };
-
-        let v_table = unsafe { x.cast::<ClassCell<()>>().as_ref().v_table };
-
-        // If the pointer is equal it must be of the right type, as the inclusion of a call to
-        // generate a TypeId means that each type must have a unique v table.
-        // however if it is not equal then it can still be the right type if the v_table is
-        // duplicated, which is possible when compilation with multiple code-gen units.
-        //
-        // Doing check avoids a lookup and an dynamic function call in some cases.
-        if core::ptr::eq(v_table, VTable::get::<C>()) {
-            return true;
-        }
-
-        v_table.is_of_class::<C>()
+        unsafe { Class::<C>::cell_of(self.0.as_js_value()) }.is_some()
     }
 
     /// Turn the object into the class if it is an instance of that class.
@@ -448,10 +435,10 @@ impl<'js, C: JsClass<'js>> IntoJs<'js> for Class<'js, C> {
     }
 }
 
-unsafe fn class_id<'js, C: JsClass<'js>>(ctx: &Ctx<'js>) -> Result<qjs::JSClassID> {
+const fn class_id<'js, C: JsClass<'js>>() -> qjs::JSClassID {
     match C::KIND {
-        ClassKind::Plain => Ok(ctx.get_runtime_opaque().get_class_id()),
-        ClassKind::Callable => Ok(ctx.get_runtime_opaque().get_callable_id()),
-        ClassKind::Exotic => Ok(ctx.get_runtime_opaque().get_exotic_id()),
+        ClassKind::Plain => CLASS_ID,
+        ClassKind::Callable => CALLABLE_CLASS_ID,
+        ClassKind::Exotic => EXOTIC_CLASS_ID,
     }
 }

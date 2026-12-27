@@ -416,6 +416,8 @@ where
         .allowlist_var("JS.*")
         .opaque_type("FILE")
         .blocklist_type("FILE")
+        // In Rust, see `inlines/common.rs`.
+        .blocklist_function("JS_(Dup|Free)(Value|Context)")
         .blocklist_function("JS_DumpMemoryUsage");
 
     // Functions are hidden there unless said otherwise, and bindgen leaves those out.

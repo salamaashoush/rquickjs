@@ -6,6 +6,7 @@ use crate::{
 };
 
 use alloc::boxed::Box;
+use core::{panic::AssertUnwindSafe, ptr::NonNull};
 
 use super::Constructor;
 
@@ -33,6 +34,28 @@ where
     fn call<'a>(&self, params: Params<'a, 'js>) -> Result<Value<'js>> {
         (self)(params)
     }
+}
+
+/// Calls a function that has nothing of its own, and so needs no object to keep it.
+pub(super) unsafe extern "C" fn call_native<'js, F: RustFunc<'js> + 'js>(
+    ctx: *mut qjs::JSContext,
+    this: qjs::JSValue,
+    argc: qjs::c_int,
+    argv: *mut qjs::JSValue,
+    is_new: bool,
+    _opaque: *mut qjs::c_void,
+    _data_len: qjs::c_int,
+    _data: *mut qjs::JSValue,
+) -> qjs::JSValue {
+    let params = Params::from_native(ctx, this, argc, argv, is_new);
+    let ctx = params.ctx().clone();
+    // SAFETY: a value without a size is anywhere, and `Function::from_rust` was given one.
+    let func = NonNull::<F>::dangling().as_ref();
+    ctx.handle_panic(AssertUnwindSafe(|| {
+        func.call(params)
+            .map(Value::into_js_value)
+            .unwrap_or_else(|e| e.throw(&ctx))
+    }))
 }
 
 /// The class used for wrapping closures, rquickjs implements callbacks by creating an instances of

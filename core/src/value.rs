@@ -549,11 +549,40 @@ macro_rules! type_impls {
 
         impl<'js> Value<'js> {
             /// Get the type of value
+            #[inline]
             pub fn type_of(&self) -> Type {
+                // What most values are, told where it is asked.
+                match unsafe { qjs::JS_VALUE_GET_NORM_TAG(self.value) } {
+                    qjs::JS_TAG_INT => Type::Int,
+                    qjs::JS_TAG_FLOAT64 => Type::Float,
+                    qjs::JS_TAG_BOOL => Type::Bool,
+                    qjs::JS_TAG_UNDEFINED => Type::Undefined,
+                    qjs::JS_TAG_NULL => Type::Null,
+                    qjs::JS_TAG_STRING => Type::String,
+                    _ => self.type_of_other(),
+                }
+            }
+
+            fn type_of_other(&self) -> Type {
                 let tag = unsafe { qjs::JS_VALUE_GET_NORM_TAG(self.value) };
                 match tag {
                     $($(qjs::$tag)|+ if type_impls!(@cond $type self) => Type::$type,)*
                     _ => Type::Unknown,
+                }
+            }
+
+            /// Whether `type_of` answers with something interpretable as `type_`, by asking for
+            /// that alone.
+            #[inline]
+            pub(crate) fn is_of(&self, type_: Type) -> bool {
+                match type_ {
+                    Type::Object => self.is_object(),
+                    Type::Array => self.is_array(),
+                    Type::Constructor => self.is_constructor() && !self.is_array(),
+                    Type::Function => {
+                        (self.is_constructor() || self.is_function()) && !self.is_array()
+                    }
+                    _ => self.type_of().interpretable_as(type_),
                 }
             }
 
@@ -625,11 +654,10 @@ macro_rules! sub_types {
 
                 /// Convert from value
                 pub fn from_value(value: Value<'js>) -> Result<Self> {
-                    let type_ = value.type_of();
-                    if type_.interpretable_as(Type::$head) {
+                    if value.is_of(Type::$head) {
                         Ok(sub_types!(@wrap $head$(->$sub_type)*  value))
                     } else {
-                        Err(Error::new_from_js(type_.as_str(), Type::$head.as_str()))
+                        Err(Error::new_from_js(value.type_name(), Type::$head.as_str()))
                     }
                 }
 
@@ -680,7 +708,7 @@ macro_rules! sub_types {
 
                 #[doc = concat!("Try reinterpret as [`",stringify!($head),"`]")]
                 pub fn $as(&self) -> Option<&$head<'js>> {
-                    if self.type_of().interpretable_as(Type::$head) {
+                    if self.is_of(Type::$head) {
                         Some(unsafe { self.$ref() })
                     } else {
                         None
@@ -689,7 +717,7 @@ macro_rules! sub_types {
 
                 #[doc = concat!("Try convert into [`",stringify!($head),"`]")]
                 pub fn $into(self) -> Option<$head<'js>> {
-                    if self.type_of().interpretable_as(Type::$head) {
+                    if self.is_of(Type::$head) {
                         Some(sub_types!(@wrap $head$(->$sub_type)* self))
                     } else {
                         None
@@ -698,7 +726,7 @@ macro_rules! sub_types {
 
                 #[doc = concat!("Try convert into [`",stringify!($head),"`] returning self if the conversion fails.")]
                 pub fn $try_into(self) -> core::result::Result<$head<'js>, Value<'js>> {
-                    if self.type_of().interpretable_as(Type::$head) {
+                    if self.is_of(Type::$head) {
                         Ok(sub_types!(@wrap $head$(->$sub_type)* self))
                     } else {
                         Err(self)

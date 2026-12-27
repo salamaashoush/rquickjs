@@ -942,6 +942,22 @@ unsafe extern "C" {
     pub fn JS_NewBigUint64(ctx: *mut JSContext, v: u64) -> JSValue;
 }
 unsafe extern "C" {
+    pub fn JS_NewBigIntWords(
+        ctx: *mut JSContext,
+        is_negative: bool,
+        count: size_t,
+        words: *const u64,
+    ) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetBigIntWords(
+        val: JSValue,
+        pis_negative: *mut bool,
+        max: size_t,
+        words: *mut u64,
+    ) -> size_t;
+}
+unsafe extern "C" {
     pub fn JS_Throw(ctx: *mut JSContext, obj: JSValue) -> JSValue;
 }
 unsafe extern "C" {
@@ -1834,6 +1850,9 @@ unsafe extern "C" {
     pub fn JS_NewSettledPromise(ctx: *mut JSContext, is_reject: bool, value: JSValue) -> JSValue;
 }
 unsafe extern "C" {
+    pub fn JS_GetAsyncIteratorPrototype(ctx: *mut JSContext) -> JSValue;
+}
+unsafe extern "C" {
     pub fn JS_NewCollection(ctx: *mut JSContext, is_set: bool) -> JSValue;
 }
 unsafe extern "C" {
@@ -2165,6 +2184,9 @@ const _: () = {
     ["Offset of field: JSSABTab::tab"][::core::mem::offset_of!(JSSABTab, tab) - 0usize];
     ["Offset of field: JSSABTab::len"][::core::mem::offset_of!(JSSABTab, len) - 8usize];
 };
+unsafe extern "C" {
+    pub fn JS_GetBytecodeVersion() -> ::core::ffi::c_int;
+}
 unsafe extern "C" {
     pub fn JS_WriteObject(
         ctx: *mut JSContext,

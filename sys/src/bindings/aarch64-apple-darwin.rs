@@ -417,6 +417,9 @@ unsafe extern "C" {
     pub fn JS_CheckStack(ctx: *mut JSContext, size: size_t) -> bool;
 }
 unsafe extern "C" {
+    pub fn JS_RequestHalt(rt: *mut JSRuntime);
+}
+unsafe extern "C" {
     pub fn JS_UpdateStackTop(rt: *mut JSRuntime);
 }
 unsafe extern "C" {

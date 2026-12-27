@@ -414,6 +414,15 @@ impl<'js> Ctx<'js> {
         }
     }
 
+    /// Whether a job is queued, or a future that was given to [`Ctx::spawn`] is not done.
+    #[cfg(feature = "futures")]
+    pub fn has_pending_work(&self) -> bool {
+        unsafe {
+            qjs::JS_IsJobPending(qjs::JS_GetRuntime(self.as_ptr()))
+                || !self.get_runtime_opaque().spawner_is_empty()
+        }
+    }
+
     /// Single job step, used by [`Promise::finish`](crate::Promise::finish).
     pub(crate) fn try_execute_pending_job(&self) -> StdResult<bool, JobError> {
         let rt = unsafe { qjs::JS_GetRuntime(self.as_ptr()) };

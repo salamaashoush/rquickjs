@@ -223,6 +223,36 @@ const _: () = {
     ["Offset of field: JSValue::u"][::core::mem::offset_of!(JSValue, u) - 0usize];
     ["Offset of field: JSValue::tag"][::core::mem::offset_of!(JSValue, tag) - 8usize];
 };
+pub type JSNativeFunction = ::core::option::Option<
+    unsafe extern "C" fn(
+        ctx: *mut JSContext,
+        this_val: JSValue,
+        argc: ::core::ffi::c_int,
+        argv: *mut JSValue,
+        is_new: bool,
+        opaque: *mut ::core::ffi::c_void,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> JSValue,
+>;
+unsafe extern "C" {
+    pub fn JS_NewNativeFunction(
+        ctx: *mut JSContext,
+        func: JSNativeFunction,
+        opaque: *mut ::core::ffi::c_void,
+        name: *const ::core::ffi::c_char,
+        name_len: size_t,
+        length: ::core::ffi::c_int,
+        data_len: ::core::ffi::c_int,
+        data: *mut JSValue,
+    ) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetNativeFunctionData(
+        func_obj: JSValue,
+        plen: *mut ::core::ffi::c_int,
+    ) -> *mut JSValue;
+}
 pub type JSCFunction = ::core::option::Option<
     unsafe extern "C" fn(
         ctx: *mut JSContext,

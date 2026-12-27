@@ -2071,6 +2071,37 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn JS_ResolveModule(ctx: *mut JSContext, obj: JSValue) -> ::core::ffi::c_int;
 }
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct JSStackFrameInfo {
+    pub filename: JSAtom,
+    pub func_name: JSAtom,
+    pub line: ::core::ffi::c_int,
+    pub column: ::core::ffi::c_int,
+    pub is_async: bool,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of JSStackFrameInfo"][::core::mem::size_of::<JSStackFrameInfo>() - 20usize];
+    ["Alignment of JSStackFrameInfo"][::core::mem::align_of::<JSStackFrameInfo>() - 4usize];
+    ["Offset of field: JSStackFrameInfo::filename"]
+        [::core::mem::offset_of!(JSStackFrameInfo, filename) - 0usize];
+    ["Offset of field: JSStackFrameInfo::func_name"]
+        [::core::mem::offset_of!(JSStackFrameInfo, func_name) - 4usize];
+    ["Offset of field: JSStackFrameInfo::line"]
+        [::core::mem::offset_of!(JSStackFrameInfo, line) - 8usize];
+    ["Offset of field: JSStackFrameInfo::column"]
+        [::core::mem::offset_of!(JSStackFrameInfo, column) - 12usize];
+    ["Offset of field: JSStackFrameInfo::is_async"]
+        [::core::mem::offset_of!(JSStackFrameInfo, is_async) - 16usize];
+};
+unsafe extern "C" {
+    pub fn JS_GetStackFrames(
+        ctx: *mut JSContext,
+        frames: *mut JSStackFrameInfo,
+        max: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int;
+}
 unsafe extern "C" {
     pub fn JS_GetScriptOrModuleName(
         ctx: *mut JSContext,

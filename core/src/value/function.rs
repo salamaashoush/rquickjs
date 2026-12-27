@@ -91,12 +91,9 @@ impl<'js> Function<'js> {
         }
         let cls = Class::instance(ctx, RustFunction(Box::new(func)))?;
         debug_assert!(cls.is_function());
-        let made = Function(cls.into_inner()).with_length(length)?;
-        if name.is_empty() {
-            Ok(made)
-        } else {
-            made.with_name(name)
-        }
+        Function(cls.into_inner())
+            .with_length(length)?
+            .with_name(name)
     }
 
     /// Call the function with given arguments.

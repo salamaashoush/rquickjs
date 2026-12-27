@@ -887,6 +887,16 @@ fn functions_are_named_by_where_they_go() {
             Function::new(ctx.clone(), || 1),
         )
         .unwrap();
+        for (key, bare) in [
+            ("bare", Function::new(ctx.clone(), || 1).unwrap()),
+            ("bareClosure", {
+                let text = std::string::String::from("held");
+                Function::new(ctx.clone(), move || text.clone()).unwrap()
+            }),
+        ] {
+            bare.remove(PredefinedAtom::Name).unwrap();
+            on.set(key, bare).unwrap();
+        }
         let script: Function = ctx.eval("(() => () => {})()").unwrap();
         on.set("script", script).unwrap();
         ctx.globals().set("on", on).unwrap();
@@ -894,13 +904,14 @@ fn functions_are_named_by_where_they_go() {
             .eval(
                 "const both = Object.getOwnPropertyDescriptor(on, 'both');
                  [on.used, on.again, on.plain, on.closure, on.named, both.get, both.set,
-                  on[Symbol.iterator], on.script].map((made) => made.name).join()",
+                  on[Symbol.iterator], on.script, on.bare, on.bareClosure]
+                     .map((made) => Object.hasOwn(made, 'name') ? made.name : 'none').join()",
             )
             .catch(&ctx)
             .unwrap();
         assert_eq!(
             names,
-            ",,plain,closure,own,get both,set both,[Symbol.iterator],"
+            ",,plain,closure,own,get both,set both,[Symbol.iterator],,none,none"
         );
     });
 }

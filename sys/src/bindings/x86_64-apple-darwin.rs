@@ -1994,6 +1994,9 @@ const _: () = {
         [::core::mem::offset_of!(JSDynamicCodeHooks, ensure_can_compile) - 8usize];
 };
 unsafe extern "C" {
+    pub fn JS_SetStackHeader(rt: *mut JSRuntime, enabled: bool);
+}
+unsafe extern "C" {
     pub fn JS_SetClockResolution(rt: *mut JSRuntime, ns: i64);
 }
 unsafe extern "C" {

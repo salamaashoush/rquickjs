@@ -3,7 +3,7 @@ use core::{
     cell::UnsafeCell,
     hint,
     ops::{Deref, DerefMut},
-    sync::atomic::{fence, AtomicBool, Ordering},
+    sync::atomic::{fence, AtomicBool, AtomicUsize, Ordering},
     task::{Context, Waker},
 };
 
@@ -11,13 +11,14 @@ use core::{
 /// fence between their write and their read, so neither can miss the other.
 pub(crate) struct Notifier {
     armed: AtomicBool,
+    /// Each notification starts a new generation, invalidating every slot. Only written with
+    /// `waiters` locked.
+    generation: AtomicUsize,
     waiters: SpinLock<Waiters>,
 }
 
-/// Each notification starts a new generation, invalidating every slot.
 #[derive(Default)]
 struct Waiters {
-    generation: u64,
     wakers: Vec<Option<Waker>>,
 }
 
@@ -25,6 +26,7 @@ impl Notifier {
     pub fn new() -> Self {
         Self {
             armed: AtomicBool::new(false),
+            generation: AtomicUsize::new(0),
             waiters: SpinLock::new(Waiters::default()),
         }
     }
@@ -37,7 +39,7 @@ impl Notifier {
         }
         let mut wakers = {
             let mut waiters = self.waiters.lock();
-            waiters.generation += 1;
+            self.generation.fetch_add(1, Ordering::Relaxed);
             core::mem::take(&mut waiters.wakers)
         };
         // Outside the lock, as a waker may register again straight away.
@@ -52,8 +54,15 @@ impl Notifier {
 
 pub(crate) struct Listener {
     notifier: Arc<Notifier>,
-    /// `(generation, index)` in [`Waiters::wakers`].
-    slot: Option<(u64, usize)>,
+    slot: Option<Slot>,
+}
+
+struct Slot {
+    generation: usize,
+    /// In [`Waiters::wakers`].
+    index: usize,
+    /// What is registered there.
+    waker: Waker,
 }
 
 impl Listener {
@@ -67,23 +76,35 @@ impl Listener {
     /// Call before checking for work.
     pub fn register(&mut self, cx: &mut Context<'_>) {
         let waker = cx.waker();
+        // Still registered. No fence is needed: work that the caller now misses was announced
+        // after the fence of that registration, so its notification finds `armed` set, or
+        // another has cleared it and has yet to take the waker from the slot.
+        if let Some(slot) = &self.slot {
+            if slot.generation == self.notifier.generation.load(Ordering::Relaxed)
+                && slot.waker.will_wake(waker)
+            {
+                return;
+            }
+        }
         let replaced = {
             let mut waiters = self.notifier.waiters.lock();
-            let generation = waiters.generation;
-            match self.slot {
-                Some((g, index)) if g == generation => {
-                    let slot = &mut waiters.wakers[index];
-                    match slot {
-                        Some(current) if current.will_wake(waker) => None,
-                        _ => slot.replace(waker.clone()),
-                    }
+            let generation = self.notifier.generation.load(Ordering::Relaxed);
+            let (index, registered) = match &self.slot {
+                Some(slot) if slot.generation == generation => {
+                    let registered = waiters.wakers[slot.index].replace(waker.clone());
+                    (slot.index, registered)
                 }
                 _ => {
-                    self.slot = Some((generation, waiters.wakers.len()));
                     waiters.wakers.push(Some(waker.clone()));
-                    None
+                    (waiters.wakers.len() - 1, None)
                 }
-            }
+            };
+            let slot = self.slot.replace(Slot {
+                generation,
+                index,
+                waker: waker.clone(),
+            });
+            (registered, slot)
         };
         // Dropped outside the lock, as a waker's drop may re-enter the notifier.
         drop(replaced);
@@ -94,13 +115,13 @@ impl Listener {
 
 impl Drop for Listener {
     fn drop(&mut self) {
-        if let Some((generation, index)) = self.slot {
+        if let Some(slot) = self.slot.take() {
             let waker = {
                 let mut waiters = self.notifier.waiters.lock();
-                if waiters.generation != generation {
+                if self.notifier.generation.load(Ordering::Relaxed) != slot.generation {
                     return;
                 }
-                waiters.wakers[index].take()
+                waiters.wakers[slot.index].take()
             };
             drop(waker);
         }
@@ -309,17 +330,17 @@ mod test {
     fn notify_without_armed_listener_skips_lock() {
         let notifier = Arc::new(Notifier::new());
         notifier.notify();
-        assert_eq!(notifier.waiters.lock().generation, 0);
+        assert_eq!(notifier.generation.load(Ordering::Relaxed), 0);
 
         let (count, waker) = counter();
         let mut listener = Listener::new(notifier.clone());
         listener.register(&mut Context::from_waker(&waker));
         notifier.notify();
         assert_eq!(wakes(&count), 1);
-        assert_eq!(notifier.waiters.lock().generation, 1);
+        assert_eq!(notifier.generation.load(Ordering::Relaxed), 1);
         assert!(!notifier.armed.load(Ordering::SeqCst));
 
         notifier.notify();
-        assert_eq!(notifier.waiters.lock().generation, 1);
+        assert_eq!(notifier.generation.load(Ordering::Relaxed), 1);
     }
 }

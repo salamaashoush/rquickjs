@@ -98,9 +98,11 @@ where
         };
 
         lock.runtime.update_stack_top();
-        this.listener
-            .get_or_insert_with(|| lock.runtime.get_opaque().listen())
-            .register(cx);
+        if this.listener.is_none() {
+            let mut listener = lock.runtime.get_opaque().listen();
+            listener.register(cx);
+            this.listener = Some(listener);
+        }
 
         // At this point we have locked the runtime so we start running the actual future
         // we can move this memory since the future is boxed and thus movable.

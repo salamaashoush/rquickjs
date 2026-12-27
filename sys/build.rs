@@ -193,6 +193,13 @@ fn main() {
         }
     }
 
+    // Apple's clang probes the stack before each `alloca`, on every call of a
+    // function. The engine has compared the size with its own limit by then,
+    // unless a host turned that off, and is not probed elsewhere either.
+    if env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple") {
+        builder.flag_if_supported("-fno-stack-check");
+    }
+
     // wasm32-unknown-unknown takes the same emscripten-flavoured config as
     // wasi, but ships no libc: headers and the prebuilt libc.a come from
     // vendor/wasi-libc (see scripts/vendor-wasm-libc.sh), and the OS tail

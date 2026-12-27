@@ -1332,6 +1332,20 @@ unsafe extern "C" {
     pub fn JS_IsDate(v: JSValue) -> bool;
 }
 unsafe extern "C" {
+    pub fn JS_GetPrimitiveValue(ctx: *mut JSContext, obj: JSValue) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_NewRegExp(ctx: *mut JSContext, source: JSValue, flags: JSValue) -> JSValue;
+}
+unsafe extern "C" {
+    pub fn JS_GetRegExp(
+        ctx: *mut JSContext,
+        obj: JSValue,
+        psource: *mut JSValue,
+        pflags: *mut JSValue,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
     pub fn JS_GetProperty(ctx: *mut JSContext, this_obj: JSValue, prop: JSAtom) -> JSValue;
 }
 unsafe extern "C" {

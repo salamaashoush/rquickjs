@@ -2065,6 +2065,14 @@ unsafe extern "C" {
     ) -> ::core::ffi::c_int;
 }
 unsafe extern "C" {
+    pub fn JS_EnqueueTick(
+        ctx: *mut JSContext,
+        job_func: JSJobFunc,
+        argc: ::core::ffi::c_int,
+        argv: *mut JSValue,
+    ) -> ::core::ffi::c_int;
+}
+unsafe extern "C" {
     pub fn JS_IsJobPending(rt: *mut JSRuntime) -> bool;
 }
 unsafe extern "C" {

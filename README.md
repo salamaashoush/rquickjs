@@ -1,12 +1,12 @@
 # ferrijs-engine
 
-> This is the engine of [ferrijs](https://github.com/salamaashoush/ferrijs): a fork of
+> This is the engine of [ferrijs](https://github.com/ferri-land/ferrijs): a fork of
 > [rquickjs](https://github.com/DelSkayn/rquickjs) 0.15 over a
-> [fork of quickjs-ng](https://github.com/salamaashoush/quickjs) 0.19, with patches for
+> [fork of quickjs-ng](https://github.com/ferri-land/quickjs) 0.19, with patches for
 > speed and for what ferrijs needs of both. It is published for ferrijs, and its interface
 > follows that. For a general binding to QuickJS use rquickjs itself.
 >
-> The library keeps its name: `rquickjs = { package = "ferrijs-engine", version = "0.15" }`.
+> The library keeps its name: `rquickjs = { package = "ferrijs-engine", version = "0.16" }`.
 
 This library is a high level bindings of the [QuickJS-NG](https://quickjs-ng.github.io/quickjs/) JavaScript engine, a fork of the [QuickJS](https://bellard.org/quickjs/) Javascript engine.
 Its goal is to be an easy to use, and safe wrapper similar to the rlua library.

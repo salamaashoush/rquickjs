@@ -79,6 +79,13 @@ pub mod intrinsic {
         DOMException JS_AddIntrinsicDOMException,
     }
 
+    #[cfg(feature = "webassembly")]
+    intrinsic_impls! {
+        @builtin:
+        /// Add WebAssembly
+        WebAssembly JS_AddIntrinsicWebAssembly,
+    }
+
     /// Add none intrinsics
     pub type None = ();
 
@@ -155,5 +162,32 @@ mod tests {
             .unwrap();
         let result: usize = ctx.with(|ctx| ctx.eval("1+1")).unwrap();
         assert_eq!(result, 2);
+    }
+
+    #[cfg(feature = "webassembly")]
+    #[test]
+    fn webassembly_calls_and_is_called() {
+        let rt = crate::Runtime::new().unwrap();
+        let ctx = Context::custom::<(
+            intrinsic::Eval,
+            intrinsic::Promise,
+            intrinsic::TypedArrays,
+            intrinsic::WeakRef,
+            intrinsic::WebAssembly,
+        )>(&rt)
+        .unwrap();
+        ctx.with(|ctx| {
+            // (import "m" "f" (func (param i32) (result i32)))
+            // (func (export "g") (param i32) (result i32) local.get 0 call 0)
+            let sum: i32 = ctx
+                .eval(
+                    "const bytes = new Uint8Array([0,97,115,109, 1,0,0,0, 1,6,1,96,1,127,1,127,
+                       2,7,1,1,109,1,102,0,0, 3,2,1,0, 7,5,1,1,103,0,1, 10,8,1,6,0,32,0,16,0,11]);
+                     const module = new WebAssembly.Module(bytes);
+                     new WebAssembly.Instance(module, { m: { f: (n) => n + 1 } }).exports.g(41)",
+                )
+                .unwrap();
+            assert_eq!(sum, 42);
+        });
     }
 }

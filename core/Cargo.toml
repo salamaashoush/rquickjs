@@ -1,6 +1,6 @@
 [package]
 name = "ferrijs-engine-core"
-version = "0.15.0"
+version = "0.16.0"
 authors = ["Mees Delzenne <mees.delzenne@gmail.com>", "K. <kayo@illumium.org>", "Salama Ashoush <salamaashoush@gmail.com>"]
 edition = "2021"
 license = "MIT"
@@ -8,7 +8,7 @@ readme = "README.md"
 description = "The core of ferrijs-engine, a patched rquickjs"
 keywords = ["quickjs", "ecmascript", "javascript", "es6", "es2020"]
 categories = ["api-bindings"]
-repository = "https://github.com/salamaashoush/rquickjs"
+repository = "https://github.com/ferri-land/rquickjs"
 
 [lib]
 name = "rquickjs_core"
@@ -106,6 +106,12 @@ dump-read-object = ["rquickjs-sys/dump-read-object"]
 
 # Disable QuickJS for faster performance
 disable-assertions = ["rquickjs-sys/disable-assertions"]
+
+# Node-API, for a host that loads addons
+napi = ["rquickjs-sys/napi"]
+
+# The `WebAssembly` intrinsic
+webassembly = ["rquickjs-sys/webassembly"]
 
 # Enable compilation tests
 compile-tests = []

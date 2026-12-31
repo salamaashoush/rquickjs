@@ -111,6 +111,8 @@ fn main() {
         "dump-promise",
         "dump-read-object",
         "disable-assertions",
+        "napi",
+        "webassembly",
     ];
 
     for feature in &features {
@@ -140,9 +142,27 @@ fn main() {
         "quickjs.h",
     ];
 
-    let source_files = ["libregexp.c", "libunicode.c", "quickjs.c", "dtoa.c"];
+    // Included only by what a feature turns on, but copied for all: a missing
+    // header is a worse error than one that is not read.
+    let feature_headers = [
+        "js_native_api.h",
+        "js_native_api_types.h",
+        "node_api.h",
+        "quickjs-napi-host.h",
+        "quickjs-wasm.h",
+    ];
+
+    let mut source_files = vec!["libregexp.c", "libunicode.c", "quickjs.c", "dtoa.c"];
 
     let mut defines: Vec<(String, Option<&str>)> = vec![("_GNU_SOURCE".into(), None)];
+
+    if cfg!(feature = "napi") {
+        defines.push(("QJS_ENABLE_NAPI".into(), None));
+    }
+    if cfg!(feature = "webassembly") {
+        defines.push(("QJS_ENABLE_WASM".into(), None));
+        source_files.push("quickjs-wasm.c");
+    }
 
     #[cfg(feature = "disable-assertions")]
     defines.push(("NDEBUG".into(), None));
@@ -235,7 +255,11 @@ fn main() {
         bindgen_cflags.push(flag);
     }
 
-    for file in source_files.iter().chain(header_files.iter()) {
+    for file in source_files
+        .iter()
+        .chain(header_files.iter())
+        .chain(feature_headers.iter())
+    {
         println!("cargo:rerun-if-changed={}", src_dir.join(file).display());
         fs::copy(src_dir.join(file), out_dir.join(file))
             .expect("Unable to copy source; try 'git submodule update --init'");

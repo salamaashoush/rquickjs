@@ -1,6 +1,6 @@
 [package]
 name = "ferrijs-engine-macro"
-version = "0.15.0"
+version = "0.16.0"
 authors = ["K. <kayo@illumium.org>", "Mees Delzenne <mees.delzenne@gmail.com>", "Salama Ashoush <salamaashoush@gmail.com>"]
 edition = "2021"
 license = "MIT"
@@ -8,7 +8,7 @@ readme = "README.md"
 description = "The procedural macros of ferrijs-engine, a patched rquickjs"
 keywords = ["quickjs", "ecmascript", "javascript", "es6", "es2020"]
 categories = ["api-bindings"]
-repository = "https://github.com/salamaashoush/rquickjs"
+repository = "https://github.com/ferri-land/rquickjs"
 
 [lib]
 name = "rquickjs_macro"

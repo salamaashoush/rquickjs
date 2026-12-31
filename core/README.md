@@ -1,8 +1,8 @@
 # ferrijs-engine-core
 
-> This is the engine of [ferrijs](https://github.com/salamaashoush/ferrijs): a fork of
+> This is the engine of [ferrijs](https://github.com/ferri-land/ferrijs): a fork of
 > [rquickjs](https://github.com/DelSkayn/rquickjs) 0.15 over a
-> [fork of quickjs-ng](https://github.com/salamaashoush/quickjs) 0.19, with patches for
+> [fork of quickjs-ng](https://github.com/ferri-land/quickjs) 0.19, with patches for
 > speed and for what ferrijs needs of both. It is published for ferrijs, and its interface
 > follows that. For a general binding to QuickJS use rquickjs itself.
 

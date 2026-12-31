@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## ferrijs-engine 0.16.0
+
+With quickjs-ng master of 2026-12-30.
+
+### Breaking Changes
+
+- Bytecode of another version of the engine is not read.
+
+### Added
+
+- `intrinsic::WebAssembly`, with the feature `webassembly`: WebAssembly 2.0 without SIMD, interpreted.
+- Node-API, with the feature `napi`: the functions of `js_native_api.h`, and what a host needs to write those of `node_api.h`.
+
+### Changed
+
+- A greedy loop over one character in a regular expression takes no memory for each character of wide text.
+
+### Fixed
+
+- `Error.isError` is true for a `DOMException`.
+
 ## ferrijs-engine 0.15.0
 
 The first release of the fork, from rquickjs 0.15.0 and quickjs-ng 0.19.0.

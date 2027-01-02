@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## ferrijs-engine, next
+
+With quickjs-ng master and rquickjs master of 2027-01-02.
+
+### Breaking Changes
+
+- Bytecode of another version of the engine is not read.
+- `Ctx::userdata` and its companions are of the context. What they were, one store for the runtime, is `Ctx::runtime_userdata`.
+- `UserDataGuard` and `UserDataError` are at the root of the crate.
+
+### Added
+
+- `QuotaExceededError`, a class with `quota` and `requested`.
+- `Module::load_static`, equality of runtimes and contexts, and `Symbol.dispose` and `Symbol.asyncDispose`.
+
+### Fixed
+
+- A string put together by `+=` equals the same text in one piece.
+- `SharedArrayBuffer.prototype.slice` copies within one memory.
+- `Module::load` copies the bytecode, which it read after its caller had freed it.
+- A native module that exports a name twice is an error.
+
 ## ferrijs-engine 0.16.0
 
 With quickjs-ng master of 2026-12-30.
@@ -55,7 +77,16 @@ The first release of the fork, from rquickjs 0.15.0 and quickjs-ng 0.19.0.
 
 ### Breaking Changes
 
+- Renamed runtime-scoped `Ctx::store_userdata`, `Ctx::userdata`, and `Ctx::remove_userdata` to `store_runtime_userdata`, `runtime_userdata`, and `remove_runtime_userdata`. The original method names now access context-local userdata.
+- Moved `UserDataError` and `UserDataGuard` from `rquickjs::runtime` to the crate root.
+
 ### Added
+
+- Context-local userdata storage, independent of other contexts and runtime userdata.
+- `PartialEq` and `Eq` for `Runtime` and `AsyncRuntime`
+- `PartialEq` and `Eq` for `Context` and `AsyncContext`
+- Added `Module::load_static` to load `'static` bytecode without requiring QuickJS to copy it.
+- Added `PredefinedAtom::SymbolDispose`, `PredefinedAtom::SymbolAsyncDispose`, `Symbol::dispose` and `Symbol::async_dispose` for the `Symbol.dispose` and `Symbol.asyncDispose` well-known symbols.
 
 ### Changed
 
@@ -67,10 +98,17 @@ The first release of the fork, from rquickjs 0.15.0 and quickjs-ng 0.19.0.
 
 ### Fixed
 
+- The `set_max_stack_size` documentation gives QuickJS's 1 MiB default stack size instead of 256 KiB.
+- Fixed `CString::from_string` returning `Error::Unknown` instead of `Error::Exception` when `JS_ToCStringLen` fails, such as on out-of-memory.
 - Scheduler wakeups are no longer lost when several futures drive the same `AsyncRuntime` (`drive()`, `idle()` and `async_with()`).
 - `set_max_stack_size` now clamps limits above 16 MiB to 16 MiB instead of disabling the stack check, so runaway recursion throws a `RangeError` rather than overflowing the native stack.
 - Fixed `IntoJs` converting some large `u32`, `u64`, and `usize` values to negative JavaScript numbers.
 - `FromJs` for `i32` now returns an `Overflow`/`Underflow` error for numbers outside the `i32` range, like the other integer types, instead of clamping them.
+- `set_memory_limit` now accounts for large allocations on `wasm32-unknown-unknown` with the default allocator.
+- `Declarations::declare` now returns an error when an export is declared twice, instead of returning `Ok` with an exception left pending.
+- The macros now strip the `r#` of raw identifiers from JavaScript names, so a field `r#type` is the property `type`. The macros also no longer panic on module functions and classes with a raw identifier.
+- `#[module]` now accepts types with a `#[class]` attribute without arguments, and no longer ignores the options of a separate `#[qjs(...)]` attribute on a class.
+- `rquickjs-sys` is now rebuilt when the vendored QuickJS sources change, instead of linking the previously built engine.
 
 ### Security
 

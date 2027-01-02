@@ -10,7 +10,7 @@ use syn::{
 
 use crate::{
     attrs::{take_attributes, FlagOption, OptionList, ValueOption},
-    common::{kw, Case},
+    common::{ident_name, kw, Case},
     function::JsFunction,
 };
 
@@ -289,7 +289,7 @@ impl Method {
         if let Some(x) = self.config.rename.clone() {
             x
         } else {
-            let res = self.function.name.to_string();
+            let res = ident_name(&self.function.name);
             let name = if let Some(case) = case {
                 res.to_case(case.to_convert_case())
             } else {

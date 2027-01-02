@@ -1,6 +1,6 @@
 [package]
 name = "ferrijs-engine-macro"
-version = "0.16.0"
+version = "0.17.0"
 authors = ["K. <kayo@illumium.org>", "Mees Delzenne <mees.delzenne@gmail.com>", "Salama Ashoush <salamaashoush@gmail.com>"]
 edition = "2021"
 license = "MIT"

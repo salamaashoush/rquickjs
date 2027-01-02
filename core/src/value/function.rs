@@ -818,6 +818,35 @@ mod test {
     }
 
     #[test]
+    fn script_goes_on_after_a_reset_uncatchable_error() {
+        fn fail(ctx: &Ctx<'_>, reset: bool) -> Result<()> {
+            let _ = Exception::throw_internal(ctx, "too large");
+            let _ = ctx.catch();
+            if reset {
+                ctx.reset_uncatchable_error();
+            }
+            Err(Exception::throw_message(ctx, "told"))
+        }
+
+        test_with(|ctx| {
+            let globals = ctx.globals();
+            globals
+                .set("stops", Func::from(|ctx: Ctx<'_>| fail(&ctx, false)))
+                .unwrap();
+            globals
+                .set("goesOn", Func::from(|ctx: Ctx<'_>| fail(&ctx, true)))
+                .unwrap();
+            let run = |name: &str| {
+                ctx.eval::<std::string::String, _>(format!(
+                    "try {{ {name}() }} catch (e) {{ e.message }}"
+                ))
+            };
+            assert!(run("stops").is_err());
+            assert_eq!(run("goesOn").unwrap(), "told");
+        })
+    }
+
+    #[test]
     fn call_rust_fn_with_ctx_and_value() {
         test_with(|ctx| {
             let func = Func::from(|ctx, val| {

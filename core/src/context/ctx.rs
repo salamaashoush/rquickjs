@@ -265,6 +265,16 @@ impl<'js> Ctx<'js> {
         }
     }
 
+    /// Lets a script go on after an error that it cannot catch.
+    ///
+    /// Running out of memory, an interrupt and any other `InternalError` stop a script: a function
+    /// of the host that is called by it and takes the error with [`Ctx::catch`] does not change
+    /// that. Call this after it where the error is dealt with, such as a value that was too large
+    /// and has been dropped again. What the host throws next can be caught.
+    pub fn reset_uncatchable_error(&self) {
+        unsafe { qjs::JS_ResetUncatchableError(self.ctx.as_ptr()) }
+    }
+
     /// Returns true if there is a pending JavaScript exception.
     pub fn has_exception(&self) -> bool {
         unsafe { qjs::JS_HasException(self.ctx.as_ptr()) }

@@ -14,10 +14,12 @@ With quickjs-ng master and rquickjs master of 2027-01-02.
 - Bytecode of another version of the engine is not read.
 - `Ctx::userdata` and its companions are of the context. What they were, one store for the runtime, is `Ctx::runtime_userdata`.
 - `UserDataGuard` and `UserDataError` are at the root of the crate.
+- An interrupt, running out of memory and any other `InternalError` stop a script wherever they occur: the constructor of a promise, an async generator or a disposer no longer turn one into a value.
 
 ### Added
 
 - `QuotaExceededError`, a class with `quota` and `requested`.
+- `Ctx::reset_uncatchable_error`, for a host that has dealt with an error a script cannot catch.
 - `Module::load_static`, equality of runtimes and contexts, and `Symbol.dispose` and `Symbol.asyncDispose`.
 
 ### Fixed
@@ -26,6 +28,12 @@ With quickjs-ng master and rquickjs master of 2027-01-02.
 - `SharedArrayBuffer.prototype.slice` copies within one memory.
 - `Module::load` copies the bytecode, which it read after its caller had freed it.
 - A native module that exports a name twice is an error.
+- The open fixes of quickjs-ng and of Telegram's fork of it: crashes and reads outside of memory under low memory, in `WeakRef`, regular expressions, the parser and typed arrays, and long loops of built-in functions that ignored an interrupt.
+- `finally` runs when the binding of `catch` throws, and a closure made in a loop keeps its own variables when the round ends with an error.
+
+### Changed
+
+- A regular expression whose pattern was compiled before is made about four times faster.
 
 ## ferrijs-engine 0.16.0
 

@@ -616,9 +616,10 @@ mod test {
         use std::sync::atomic::AtomicUsize;
 
         let rt = AsyncRuntime::new().unwrap();
-        let counter = AtomicUsize::new(0);
+        let counter = Arc::new(AtomicUsize::new(0));
+        let polls = counter.clone();
         rt.set_interrupt_handler(Some(Box::new(move || {
-            counter.fetch_add(1, Ordering::Relaxed) > 10
+            polls.fetch_add(1, Ordering::Relaxed) > 10
         })))
         .await;
         let ctx = AsyncContext::full(&rt).await.unwrap();
@@ -638,7 +639,17 @@ mod test {
                     )
                     .catch(&ctx)
                     .unwrap();
-                let promise: Promise = func.call(()).catch(&ctx).unwrap();
+                let result = func.call::<_, Promise>(()).catch(&ctx);
+                assert!(
+                    matches!(&result, Err(CaughtError::Exception(e)) if e.message().as_deref() == Some("interrupted")),
+                    "the constructor of a promise does not hide an interrupt"
+                );
+
+                counter.store(0, Ordering::Relaxed);
+                let promise: Promise = ctx
+                    .eval("(async () => { await null; while(true){} })()")
+                    .catch(&ctx)
+                    .unwrap();
                 let result = promise.into_future::<i32>().await;
                 assert!(result.is_err(), "should fail due to interrupt");
             })

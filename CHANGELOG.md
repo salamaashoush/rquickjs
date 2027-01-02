@@ -35,6 +35,7 @@ With quickjs-ng master and rquickjs master of 2027-01-02.
 - The garbage collector frees nothing that an `Rc` with more than one owner holds. Nothing is traced through an `Arc`.
 - Constants and helpers in an `impl` block with `#[methods]` or `#[exotic]` are kept.
 - A check whether a value is an `ArrayBuffer`, or still has its memory, leaves no exception behind.
+- Source near the limit of the stack is no `SyntaxError`, and the parser no longer reads before it.
 - `finally` runs when the binding of `catch` throws, and a closure made in a loop keeps its own variables when the round ends with an error.
 
 ### Changed

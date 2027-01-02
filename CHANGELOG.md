@@ -29,6 +29,12 @@ With quickjs-ng master and rquickjs master of 2027-01-02.
 - `Module::load` copies the bytecode, which it read after its caller had freed it.
 - A native module that exports a name twice is an error.
 - The open fixes of quickjs-ng and of Telegram's fork of it: crashes and reads outside of memory under low memory, in `WeakRef`, regular expressions, the parser and typed arrays, and long loops of built-in functions that ignored an interrupt.
+- With `parallel`, a function of the host that calls back into JavaScript no longer moves the limit of the stack.
+- Dropping a suspended `async_with` takes the lock of the runtime.
+- A panic in the callbacks of a module reaches the caller instead of ending the process.
+- The garbage collector frees nothing that an `Rc` with more than one owner holds. Nothing is traced through an `Arc`.
+- Constants and helpers in an `impl` block with `#[methods]` or `#[exotic]` are kept.
+- A check whether a value is an `ArrayBuffer`, or still has its memory, leaves no exception behind.
 - `finally` runs when the binding of `catch` throws, and a closure made in a loop keeps its own variables when the round ends with an error.
 
 ### Changed

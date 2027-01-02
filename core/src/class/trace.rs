@@ -11,6 +11,9 @@ use either::{Either, Left, Right};
 /// trait incorrectly by not tracing an object cannot result in unsound code. It will however
 /// result in memory leaks as the GC will be unable to break cycles which in turn result in cyclic
 /// references being kept alive forever.
+///
+/// Mark each reference that the object owns at most once. An object marked more often than it is
+/// referenced is freed while it is still in use.
 pub trait Trace<'js> {
     fn trace<'a>(&self, tracer: Tracer<'a, 'js>);
 }
@@ -252,8 +255,22 @@ trace_impls! {
 trace_impls! {
     ref:
     alloc::boxed::Box,
-    alloc::rc::Rc,
-    alloc::sync::Arc,
+}
+
+/// The garbage collector counts one reference for each mark, and all owners of an `Rc` hold the
+/// references of its content together. So the content is only traced while there is one owner.
+impl<'js, T: Trace<'js>> Trace<'js> for alloc::rc::Rc<T> {
+    fn trace<'a>(&self, tracer: Tracer<'a, 'js>) {
+        if alloc::rc::Rc::strong_count(self) == 1 {
+            T::trace(self, tracer);
+        }
+    }
+}
+
+/// Traces nothing: see `Rc`, and another thread can add an owner while the garbage collector
+/// runs. A cycle through an `Arc` is kept alive.
+impl<'js, T: Trace<'js>> Trace<'js> for alloc::sync::Arc<T> {
+    fn trace<'a>(&self, _tracer: Tracer<'a, 'js>) {}
 }
 
 trace_impls! {

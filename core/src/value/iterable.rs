@@ -8,7 +8,6 @@ use crate::object::Property;
 use crate::safe_ref::Mut;
 use crate::{
     atom::PredefinedAtom,
-    convert::Coerced,
     function::{MutFn, This},
     Ctx, Error, FromJs, Function, IntoJs, Object, Result, Value,
 };
@@ -211,20 +210,6 @@ impl<'js, T> JsIterator<'js, T> {
             done: self.done,
             _marker: PhantomData,
         }
-    }
-}
-
-impl<'js, T> JsIterator<'js, T> {
-    /// Advances the JavaScript iterator, returning `None` once it is done.
-    fn step(&self) -> Result<Option<Value<'js>>> {
-        let next_fn: Function<'js> = self.iterator.get(PredefinedAtom::Next)?;
-        let result: Object<'js> = next_fn.call((This(self.iterator.clone()),))?;
-        // `done` is converted to a boolean and may be missing, which means `false`.
-        let done: Coerced<bool> = result.get(PredefinedAtom::Done)?;
-        if done.0 {
-            return Ok(None);
-        }
-        result.get(PredefinedAtom::Value).map(Some)
     }
 }
 

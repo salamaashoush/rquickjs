@@ -904,14 +904,9 @@ mod test {
     fn async_stack_top_refreshes_across_threads_and_enforces_reentrant_limit() {
         use std::future::Future;
         use std::sync::mpsc;
-        use std::task::{Context as TaskContext, Poll, Wake, Waker};
+        use std::task::{Context as TaskContext, Poll, Waker};
 
         use crate::{function::Async, CatchResultExt, Function, Promise};
-
-        struct NoopWaker;
-        impl Wake for NoopWaker {
-            fn wake(self: std::sync::Arc<Self>) {}
-        }
 
         const MAX_DEPTH: i32 = 128;
 
@@ -942,7 +937,7 @@ mod test {
                     .build()
                     .unwrap();
                 let suspended_tx = std::sync::Arc::new(std::sync::Mutex::new(Some(suspended_tx)));
-                let mut idle_fut = tokio_rt.block_on(async move {
+                let (rt, ctx) = tokio_rt.block_on(async move {
                     let rt = AsyncRuntime::new().unwrap();
                     rt.set_max_stack_size(256 * 1024).await;
                     let ctx = AsyncContext::full(&rt).await.unwrap();
@@ -986,21 +981,21 @@ mod test {
                     })
                     .await;
 
-                    Box::pin(async move {
-                        rt.idle().await.unwrap();
-                        ctx.with(|ctx| {
-                            let promise: Promise = ctx.globals().get("result").unwrap();
-                            promise.result::<std::string::String>().unwrap().unwrap()
-                        })
-                        .await
+                    (rt, ctx)
+                });
+                let mut idle_fut = Box::pin(async move {
+                    rt.idle().await.unwrap();
+                    ctx.with(|ctx| {
+                        let promise: Promise = ctx.globals().get("result").unwrap();
+                        promise.result::<std::string::String>().unwrap().unwrap()
                     })
+                    .await
                 });
 
                 // Poll `idle_fut` on thread 1 until `wait()` actually executes
                 // up to `rx.await` and returns `Pending`, after `rt.idle()` has
                 // updated QuickJS's stack top to thread 1's stack.
-                let waker = Waker::from(std::sync::Arc::new(NoopWaker));
-                let mut task_cx = TaskContext::from_waker(&waker);
+                let mut task_cx = TaskContext::from_waker(Waker::noop());
                 assert!(matches!(
                     idle_fut.as_mut().poll(&mut task_cx),
                     Poll::Pending

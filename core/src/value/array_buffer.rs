@@ -373,7 +373,9 @@ impl<'js> ArrayBuffer<'js> {
         let ctx = val.ctx();
         let val = val.as_js_value();
         let mut size = MaybeUninit::<qjs::size_t>::uninit();
-        let ptr = unsafe { qjs::JS_GetArrayBuffer(ctx.as_ptr(), size.as_mut_ptr(), val) };
+        let ptr = ctx.without_exception(|| unsafe {
+            qjs::JS_GetArrayBuffer(ctx.as_ptr(), size.as_mut_ptr(), val)
+        });
 
         if let Some(ptr) = NonNull::new(ptr) {
             let len = unsafe { size.assume_init() }
@@ -381,9 +383,6 @@ impl<'js> ArrayBuffer<'js> {
                 .expect(qjs::SIZE_T_ERROR);
             Some(NonNull::slice_from_raw_parts(ptr, len))
         } else {
-            // QuickJS throws a `TypeError` for other values and detached buffers. Clear it, as
-            // `None` is an expected result which shouldn't leave an exception pending.
-            ctx.catch();
             None
         }
     }

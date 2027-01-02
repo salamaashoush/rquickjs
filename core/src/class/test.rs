@@ -915,3 +915,80 @@ fn functions_are_named_by_where_they_go() {
         );
     });
 }
+
+/// The content of an `Rc` is freed neither while another owner holds it, nor kept in a cycle
+/// that is its only owner.
+#[test]
+fn trace_shared_pointer() {
+    use std::{cell::Cell, rc::Rc};
+
+    struct Holder<'js> {
+        value: Rc<Object<'js>>,
+        dropped: Rc<Cell<u32>>,
+    }
+
+    impl Drop for Holder<'_> {
+        fn drop(&mut self) {
+            self.dropped.set(self.dropped.get() + 1);
+        }
+    }
+
+    impl<'js> Trace<'js> for Holder<'js> {
+        fn trace<'a>(&self, tracer: Tracer<'a, 'js>) {
+            self.value.trace(tracer)
+        }
+    }
+
+    unsafe impl<'js> JsLifetime<'js> for Holder<'js> {
+        type Changed<'to> = Holder<'to>;
+    }
+
+    impl<'js> JsClass<'js> for Holder<'js> {
+        const NAME: &'static str = "Holder";
+
+        type Mutable = Readable;
+
+        fn prototype(ctx: &Ctx<'js>) -> Result<Option<Object<'js>>> {
+            Ok(Some(Object::new(ctx.clone())?))
+        }
+
+        fn constructor(_ctx: &Ctx<'js>) -> Result<Option<Constructor<'js>>> {
+            Ok(None)
+        }
+    }
+
+    fn hold<'js>(value: &Rc<Object<'js>>, dropped: &Rc<Cell<u32>>) -> Class<'js, Holder<'js>> {
+        let holder = Holder {
+            value: value.clone(),
+            dropped: dropped.clone(),
+        };
+        Class::instance(value.ctx().clone(), holder).unwrap()
+    }
+
+    test_with(|ctx| {
+        let dropped = Rc::new(Cell::new(0));
+        let keep: Object = ctx.eval("({ x: { y: 'hello' } })").unwrap();
+        let shared = Rc::new(keep.clone());
+        let cycle = Object::new(ctx.clone()).unwrap();
+        for name in ["a", "b"] {
+            cycle.set(name, hold(&shared, &dropped)).unwrap();
+        }
+        drop(shared);
+        cycle.set("me", cycle.clone()).unwrap();
+        drop(cycle);
+        ctx.run_gc();
+        ctx.eval::<(), _>("globalThis.junk = Array.from({ length: 10000 }, (_, i) => ({ z: { q: 'A' + i } })); undefined")
+            .unwrap();
+        let text = ctx.json_stringify(keep).unwrap().unwrap();
+        assert_eq!(text.to_string().unwrap(), r#"{"x":{"y":"hello"}}"#);
+
+        dropped.set(0);
+        let own = Object::new(ctx.clone()).unwrap();
+        own.set("holder", hold(&Rc::new(own.clone()), &dropped))
+            .unwrap();
+        drop(own);
+        assert_eq!(dropped.get(), 0);
+        ctx.run_gc();
+        assert_eq!(dropped.get(), 1);
+    });
+}

@@ -265,16 +265,16 @@ impl<'js, T> TypedArray<'js, T> {
         let mut len = MaybeUninit::<qjs::size_t>::uninit();
         let mut stp = MaybeUninit::<qjs::size_t>::uninit();
         let buf = unsafe {
-            let val = qjs::JS_GetTypedArrayBuffer(
-                ctx.as_ptr(),
-                val,
-                off.as_mut_ptr(),
-                len.as_mut_ptr(),
-                stp.as_mut_ptr(),
-            );
-            if ctx.handle_exception(val).is_err() {
-                // Don't leave the exception for a detached array pending.
-                ctx.catch();
+            let val = ctx.without_exception(|| {
+                qjs::JS_GetTypedArrayBuffer(
+                    ctx.as_ptr(),
+                    val,
+                    off.as_mut_ptr(),
+                    len.as_mut_ptr(),
+                    stp.as_mut_ptr(),
+                )
+            });
+            if qjs::JS_IsException(val) {
                 return None;
             }
             Value::from_js_value(ctx.clone(), val)

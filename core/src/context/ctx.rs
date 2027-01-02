@@ -265,6 +265,20 @@ impl<'js> Ctx<'js> {
         }
     }
 
+    /// Runs a check whose failure is an answer: its exception is dropped, and one that was pending
+    /// before is pending again.
+    pub(crate) fn without_exception<R>(&self, check: impl FnOnce() -> R) -> R {
+        let pending = self.has_exception().then(|| self.catch());
+        let result = check();
+        if self.has_exception() {
+            self.catch();
+        }
+        if let Some(pending) = pending {
+            self.throw(pending);
+        }
+        result
+    }
+
     /// Lets a script go on after an error that it cannot catch.
     ///
     /// Running out of memory, an interrupt and any other `InternalError` stop a script: a function

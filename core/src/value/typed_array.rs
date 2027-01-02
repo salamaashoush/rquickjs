@@ -607,4 +607,40 @@ mod test {
             assert_eq!(res, 0);
         })
     }
+
+    #[test]
+    fn len_ignores_shadowed_length() {
+        test_with(|ctx| {
+            for length in ["1", "'a'"] {
+                let val: TypedArray<u16> = ctx
+                    .eval(format!(
+                        "Object.defineProperty(new Uint16Array(4), 'length', {{ value: {length} }})"
+                    ))
+                    .unwrap();
+                assert_eq!(val.len(), 4);
+            }
+        });
+    }
+
+    #[test]
+    fn len_of_views() {
+        test_with(|ctx| {
+            let val: TypedArray<u32> = ctx
+                .eval("new Uint32Array(new ArrayBuffer(16), 4, 2)")
+                .unwrap();
+            assert_eq!(val.len(), 2);
+            let val: TypedArray<u8> = ctx.eval("new Uint8Array(0)").unwrap();
+            assert!(val.is_empty());
+
+            let val = TypedArray::<u16>::new(ctx.clone(), [1u16, 2]).unwrap();
+            val.arraybuffer().unwrap().detach();
+            assert_eq!(val.len(), 0);
+            assert!(!ctx.has_exception());
+
+            // An unrelated exception is kept.
+            ctx.throw(Value::new_int(ctx.clone(), 42));
+            assert_eq!(val.len(), 0);
+            assert_eq!(ctx.catch().as_int(), Some(42));
+        });
+    }
 }

@@ -41,6 +41,7 @@ With quickjs-ng master and rquickjs master of 2027-01-02.
 ### Changed
 
 - A regular expression whose pattern was compiled before is made about four times faster.
+- `JSON.parse` is about a fifth faster, and nearly three times as fast on lists of integers.
 - Tasks come from an arena of the runtime: spawning one is about a quarter faster.
 
 ## ferrijs-engine 0.16.0

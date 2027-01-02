@@ -381,6 +381,9 @@ impl<'js> ArrayBuffer<'js> {
                 .expect(qjs::SIZE_T_ERROR);
             Some(NonNull::slice_from_raw_parts(ptr, len))
         } else {
+            // QuickJS throws a `TypeError` for other values and detached buffers. Clear it, as
+            // `None` is an expected result which shouldn't leave an exception pending.
+            ctx.catch();
             None
         }
     }
@@ -881,6 +884,39 @@ mod test {
                 unsafe { ab.as_bytes() }.unwrap(),
                 (0u8..8).collect::<Vec<_>>()
             );
+        });
+    }
+
+    #[test]
+    fn no_pending_exception_for_other_values() {
+        test_with(|ctx| {
+            let object = Object::new(ctx.clone()).unwrap();
+            assert!(!object.is_array_buffer());
+            assert!(!ctx.has_exception());
+            assert!(ArrayBuffer::from_object(object.clone()).is_none());
+            assert!(!ctx.has_exception());
+            assert!(object
+                .get::<_, Option<ArrayBuffer>>("missing")
+                .unwrap()
+                .is_none());
+            assert!(ArrayBuffer::from_js(&ctx, object.into_value()).is_err());
+            assert!(!ctx.has_exception());
+        });
+    }
+
+    #[test]
+    fn detached() {
+        test_with(|ctx| {
+            let array = TypedArray::<u8>::new(ctx.clone(), [1u8, 2]).unwrap();
+            let mut buffer = array.arraybuffer().unwrap();
+            assert_eq!(buffer.len(), 2);
+            buffer.detach();
+
+            assert_eq!(buffer.len(), 0);
+            assert!(buffer.as_raw().is_none());
+            assert!(!ctx.has_exception());
+            assert!(array.as_raw().is_none());
+            assert!(!ctx.has_exception());
         });
     }
 }
